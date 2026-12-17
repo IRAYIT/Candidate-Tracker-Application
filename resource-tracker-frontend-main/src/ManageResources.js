@@ -6,6 +6,9 @@ import axios from "axios";
 import { MANAGERESOURCECOLUMNS } from "./column";
 import { useNavigate } from "react-router-dom";
 import { ClipLoader } from "react-spinners";
+import useTick from "./useTick";
+import useQuietState from "./useQuietState";
+import Pagination from "./components/Pagination";
 import {
   useReactTable,
   getCoreRowModel,
@@ -15,14 +18,16 @@ import {
 } from "@tanstack/react-table";
 
 function ManageResources() {
-  const [permissionid, setPermissionid] = useState("");
-  const [resources, setResources] = useState([]);
+  const [permissionid, setPermissionid] = useState(() => localStorage.getItem("permissionid") || "");
+  const [resources, setResources] = useQuietState([]);
   const [id, setId] = useState(localStorage.getItem("employeeid"));
   const [globalFilter, setGlobalFilter] = useState("");
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedOpeningId, setSelectedOpeningId] = useState(null);
+  const [showDeleted, setShowDeleted] = useState(false);
+  const tick = useTick();
 
   useEffect(() => {
     let temp_permissionid = localStorage.getItem("permissionid");
@@ -36,7 +41,9 @@ function ManageResources() {
           const res = await axios.get(`https://api.i-raysolutions.com/api/v1/resource/list`);
           const activeResources = res.data?.filter(
             (resource) =>
-              resource.status?.toLowerCase() !== "terminated" &&
+              (showDeleted
+                ? resource.status?.toLowerCase() === "terminated"
+                : resource.status?.toLowerCase() !== "terminated") &&
               resource.permissionId != "1" &&
               String(resource.id) !== String(id)
           ) || [];
@@ -75,7 +82,7 @@ function ManageResources() {
     if (permissionid) {
       fetchResources();
     }
-  }, [permissionid, id]);
+  }, [permissionid, id, showDeleted, tick]);
 
   const transformResourceData = (resources) => {
     return resources.map((res) => {
@@ -133,6 +140,18 @@ function ManageResources() {
     }
   };
 
+  const restoreRes = async (resourceId) => {
+    try {
+      setLoading(true);
+      await axios.patch(`https://api.i-raysolutions.com/api/v1/resource/restore/${resourceId}`);
+      setResources((prev) => prev.filter((r) => r.id !== resourceId));
+    } catch (error) {
+      alert(error.response?.data?.details?.[0] || "Could not restore this user.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const columns = useMemo(() => MANAGERESOURCECOLUMNS, []);
   const data = useMemo(() => resources, [resources]);
 
@@ -141,28 +160,45 @@ function ManageResources() {
     columns,
     state: { globalFilter },
     onGlobalFilterChange: setGlobalFilter,
+    autoResetPageIndex: false,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
   });
+  useEffect(() => {
+    table.setPageIndex(0);
+  }, [globalFilter, showDeleted]);
+
+  useEffect(() => {
+    const last = Math.max(table.getPageCount() - 1, 0);
+    if (table.getState().pagination.pageIndex > last) table.setPageIndex(last);
+  }, [data, table]);
 
   return (
-    <div className="min-h-screen flex bg-gray-50 text-gray-800">
-      <aside className="w-64 bg-gradient-to-b from-blue-500 to-yellow-400 min-h-screen">
+    <div className="rt-shell rt-ui">
+      <aside className="rt-aside">
         <Sidebar />
       </aside>
 
       <div className="flex-1 flex flex-col">
-        <header className="border-b border-gray-200 bg-white">
+        <header className="rt-header">
           <Header />
         </header>
 
-        <main className="flex-1 bg-gray-50 p-6">
+        <main className="rt-main">
           {/* Filter + Add User button — shown for Admin, HR, Manager */}
           {(permissionid === "1" || permissionid === "2" || permissionid === "3") && (
-            <div className="flex items-center justify-between mb-6">
+            <div className="rt-toolbar">
               <GlobalFilter filter={globalFilter} setFilter={setGlobalFilter} />
               <div className="space-x-3">
+                {permissionid === "1" && (
+                  <button
+                    className="border border-gray-300 text-gray-700 rounded-md px-4 py-2 font-medium hover:bg-gray-100 transition cursor-pointer"
+                    onClick={() => setShowDeleted((v) => !v)}
+                  >
+                    {showDeleted ? "Active Users" : "Deleted Users"}
+                  </button>
+                )}
                 <button
                   className="bg-gradient-to-r from-yellow-400 to-yellow-600 text-white rounded-md px-4 py-2 font-medium hover:from-yellow-500 hover:to-yellow-700 transition cursor-pointer"
                   onClick={() => navigate("/addresource")}
@@ -179,12 +215,12 @@ function ManageResources() {
               <ClipLoader size={60} color="#FACC15" />
             </div>
           ) : (
-            <div className="mx-4 my-6 p-5 rounded-lg border border-gray-300 bg-white shadow h-[500px] flex flex-col">
+            <div className="rt-table-card">
               <div className="overflow-auto flex-grow">
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gradient-to-br from-blue-600 via-blue-400 to-yellow-400 text-white sticky top-0 z-10">
                     {table.getHeaderGroups().map((headerGroup) => (
-                      <tr key={headerGroup.id}>
+                      <tr key={headerGroup.id} style={{ height: "3.57rem" }}>
                         {headerGroup.headers.map((header) => (
                           <th
                             key={header.id}
@@ -249,8 +285,8 @@ function ManageResources() {
                               </button>
                             )} */}
 
-                            {/* Delete — Admin only (1) */}
-                            {permissionid === "1" && (
+                            {/* Delete — Admin only (1), hidden in Deleted Users view */}
+                            {permissionid === "1" && !showDeleted && (
                               <button
                                 className="px-3 py-1 rounded border text-red-600 hover:bg-red-50 text-xs transition cursor-pointer"
                                 onClick={() => {
@@ -259,6 +295,16 @@ function ManageResources() {
                                 }}
                               >
                                 Delete
+                              </button>
+                            )}
+
+                            {/* Restore — Admin only (1), shown only in Deleted Users view */}
+                            {permissionid === "1" && showDeleted && (
+                              <button
+                                className="px-3 py-1 rounded border text-green-700 hover:bg-green-50 text-xs transition cursor-pointer"
+                                onClick={() => restoreRes(row.original.id)}
+                              >
+                                Restore
                               </button>
                             )}
 
@@ -271,41 +317,15 @@ function ManageResources() {
               </div>
 
               {/* Pagination */}
-              <div className="flex items-center justify-between px-6 py-4 border-t bg-gray-100">
-                <div>
-                  <select
-                    value={table.getState().pagination.pageSize}
-                    onChange={(e) => table.setPageSize(Number(e.target.value))}
-                    className="border border-gray-300 rounded px-3 py-1 text-sm"
-                  >
-                    {[5, 10, 20].map((size) => (
-                      <option key={size} value={size}>
-                        Show {size}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="flex items-center gap-3 text-sm">
-                  <button
-                    onClick={() => table.previousPage()}
-                    disabled={!table.getCanPreviousPage()}
-                    className="px-3 py-1 bg-gray-700 text-white rounded disabled:opacity-50 cursor-pointer"
-                  >
-                    Previous
-                  </button>
-                  <button
-                    onClick={() => table.nextPage()}
-                    disabled={!table.getCanNextPage()}
-                    className="px-3 py-1 bg-gray-700 text-white rounded disabled:opacity-50 cursor-pointer"
-                  >
-                    Next
-                  </button>
-                  <span className="ml-2 text-gray-600">
-                    Page {table.getState().pagination.pageIndex + 1} of{" "}
-                    {table.getPageCount()}
-                  </span>
-                </div>
-              </div>
+              <Pagination
+                pageIndex={table.getState().pagination.pageIndex}
+                pageCount={table.getPageCount()}
+                pageSize={table.getState().pagination.pageSize}
+                totalItems={table.getFilteredRowModel().rows.length}
+                onPageChange={(i) => table.setPageIndex(i)}
+                onPageSizeChange={(s) => table.setPageSize(s)}
+                itemLabel="user"
+              />
             </div>
           )}
         </main>
@@ -313,7 +333,7 @@ function ManageResources() {
         {/* Delete Confirmation Modal */}
         {permissionid === "1" && showDeleteModal && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50"
+            className="rt-overlay rt-ui"
             style={{ position: "fixed", top: 0, left: 0, width: "100%", height: "100%", overflow: "hidden" }}
           >
             <div className="bg-white rounded-lg shadow-lg text-center" style={{ width: "350px", padding: "24px" }}>

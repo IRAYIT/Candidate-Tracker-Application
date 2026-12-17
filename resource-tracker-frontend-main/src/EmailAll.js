@@ -42,17 +42,17 @@ function EmailAll() {
   };
 
   return (
-    <div className="min-h-screen flex">
-      <aside className="w-64 bg-gradient-to-b from-blue-500 to-yellow-400 min-h-screen">
+    <div className="rt-shell rt-ui">
+      <aside className="rt-aside">
         <Sidebar />
       </aside>
       <div className="flex-1 flex flex-col">
-        <header className="border-b border-gray-300">
+        <header className="rt-header">
           <Header />
         </header>
-        <main className="flex-1 bg-white flex items-center justify-center">
-          <div className="w-full max-w-2xl bg-white rounded-lg shadow-md p-8">
-            <h2 className="text-xl font-bold text-white text-center p-6 rounded-t bg-gradient-to-r from-blue-600 via-blue-400 to-yellow-400 mb-6 shadow">
+        <main className="rt-main rt-main-center">
+          <div className="rt-card rt-card-narrow">
+            <h2 className="rt-card-title">
               Email All
             </h2>
             <div className="space-y-4">
@@ -89,7 +89,7 @@ function EmailAll() {
               {error && <p className="text-red-500 text-sm">{error}</p>}
               <div className="flex justify-end space-x-4 pt-4">
                 <button
-                  onClick={() => navigate('/manageresources')}
+                  onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/manageresources'))}
                   disabled={sending}
                   className="px-4 py-2 bg-gray-300 hover:bg-gray-400 text-gray-800 rounded disabled:opacity-50"
                 >

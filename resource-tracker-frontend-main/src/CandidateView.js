@@ -12,7 +12,23 @@ const isOldFormat = (languagesKnown) => {
 
 function CandidateView() {
   const [candidate, setCandidate] = useState(null);
+  const [rating, setRating] = useState(0);
+  const [hoverRating, setHoverRating] = useState(0);
+  const [note, setNote] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saveMsg, setSaveMsg] = useState('');
+  const readOnly = localStorage.getItem("view_deleted_candidate") === "true";
   const navigate = useNavigate();
+
+  // A review can only be saved once a star rating is chosen or a note is written
+  const hasReview = rating > 0 || note.trim().length > 0;
+
+  // Go back to wherever the user came from (dashboard, filtered list...).
+  // If the page was opened directly there is no history, so use the fallback.
+  const goBack = (fallback) => {
+    if (window.history.state && window.history.state.idx > 0) navigate(-1);
+    else navigate(fallback);
+  };
 
   useEffect(() => {
     const candidateId = localStorage.getItem("view_candidate_id");
@@ -30,12 +46,35 @@ function CandidateView() {
           if (!res.ok) throw new Error("Failed to fetch candidate");
           return res.json();
         })
-        .then((data) => setCandidate(data))
+        .then((data) => {
+          setCandidate(data);
+          setRating(data.rating || 0);
+          setNote(data.recruiterNote || '');
+        })
         .catch((err) =>
           console.error("Error fetching candidate:", err)
         );
     }
   }, []);
+  const saveReview = async () => {
+    if (!hasReview) return; // nothing to save yet
+    setSaving(true);
+    setSaveMsg('');
+    try {
+      const res = await fetch(`${BASE_URL}/review/${candidate.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rating, recruiterNote: note }),
+      });
+      if (!res.ok) throw new Error("Save failed");
+      setSaveMsg('Saved');
+      setTimeout(() => setSaveMsg(''), 2000);
+    } catch (err) {
+      setSaveMsg('Could not save. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   // ── DOCUMENT HELPERS ──────────────────────────────────────────────────────
   const openDocument = async (url) => {
@@ -90,23 +129,23 @@ function CandidateView() {
     );
 
   return (
-    <div className="min-h-screen flex">
+    <div className="rt-shell rt-ui">
       {/* Sidebar */}
-      <aside className="w-64 bg-gradient-to-b from-blue-500 to-yellow-400 min-h-screen">
+      <aside className="rt-aside">
         <Sidebar />
       </aside>
 
       <div className="flex-1 flex flex-col">
         {/* Header */}
-        <header className="border-b border-gray-300">
+        <header className="rt-header">
           <Header />
         </header>
 
-        <main className="flex-1 bg-white p-8">
-          <div className="max-w-5xl mx-auto my-8 p-8 bg-white rounded-lg shadow-md">
+        <main className="rt-main">
+          <div className="rt-card">
 
             {/* Page Title */}
-            <h2 className="text-xl font-bold p-6 text-gray-900 rounded-t bg-gradient-to-r from-blue-600 via-blue-400 to-yellow-400 mb-6 shadow">
+            <h2 className="rt-card-title">
               Candidate Details
             </h2>
 
@@ -222,6 +261,17 @@ function CandidateView() {
                   </div>
                 </div>
 
+                {/* Referral Employee ID (only for referral candidates) */}
+                {(candidate.source || "").trim().toLowerCase() === "referral" && (
+                  <div className="flex flex-wrap gap-4 justify-between">
+                    <div className="w-full md:w-[48%]">
+                      <label className="font-semibold block text-gray-700 mb-1">Employee ID</label>
+                      <input type="text" value={candidate.referralEmployeeId || "Not provided"} disabled
+                        className="w-full border-2 border-yellow-400 p-2 rounded bg-gray-100 text-gray-800 text-sm" />
+                    </div>
+                  </div>
+                )}
+
                 {/* Row 8 - Application Status */}
                 <div className="flex flex-wrap gap-4 justify-between">
                   <div className="w-full md:w-[48%]">
@@ -229,6 +279,45 @@ function CandidateView() {
                     <input type="text" value={candidate.applicationStatus || ""} disabled
                       className="w-full border-2 border-yellow-400 p-2 rounded bg-gray-100 text-gray-800 text-sm" />
                   </div>
+                </div>
+
+                {/* Recruiter Review: rating + note */}
+                <div className="border-t pt-6">
+                  <h3 className="font-semibold text-gray-700 mb-4">Recruiter Review</h3>
+
+                  <label className="font-semibold block text-gray-700 mb-1">Rating</label>
+                  <div className="flex items-center gap-1 mb-4">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button key={star} type="button" disabled={readOnly}
+                        onClick={() => setRating(rating === star ? 0 : star)}
+                        onMouseEnter={() => !readOnly && setHoverRating(star)}
+                        onMouseLeave={() => setHoverRating(0)}
+                        aria-label={`${star} star${star > 1 ? 's' : ''}`}
+                        className={`text-3xl leading-none ${readOnly ? '' : 'cursor-pointer'} ${star <= (hoverRating || rating) ? 'text-yellow-400' : 'text-gray-300'}`}>
+                        ★
+                      </button>
+                    ))}
+                    <span className="ml-2 text-sm text-gray-500">{rating ? `${rating} / 5` : 'Not rated'}</span>
+                  </div>
+
+                  <label className="font-semibold block text-gray-700 mb-1">Notes</label>
+                  <textarea value={note} rows={5} maxLength={2000} readOnly={readOnly}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder="Write your note about this candidate..."
+                    className="w-full border-2 border-yellow-400 p-2 rounded text-sm resize-y" />
+
+                  {!readOnly && (
+                    <div className="flex items-center gap-3 mt-3">
+                      <button onClick={saveReview} disabled={saving || !hasReview}
+                        className="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-md font-semibold transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+                        {saving ? 'Saving...' : 'Save Review'}
+                      </button>
+                      {saveMsg && <span className="text-sm text-gray-600">{saveMsg}</span>}
+                      {!hasReview && !saveMsg && (
+                        <span className="text-sm text-gray-500">Select a star rating or write a note to save.</span>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Documents Section */}
@@ -310,13 +399,13 @@ function CandidateView() {
 
               </div>
             ) : (
-              <p className="text-gray-500 text-sm">Loading candidate details...</p>
+              <p className="text-gray-500 text-sm" style={{ minHeight: "80vh" }}>Loading candidate details...</p>
             )}
 
             {/* Back Button */}
             <div className="flex gap-4 p-4 items-center justify-center mt-8">
               <button
-                onClick={() => navigate("/applied-candidates")}
+                onClick={() => goBack("/applied-candidates")}
                 className="border-2 rounded-2xl border-gray-900 px-4 py-2 cursor-pointer hover:bg-gray-100 transition"
               >
                 Back

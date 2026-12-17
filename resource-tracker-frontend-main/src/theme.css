@@ -1,0 +1,772 @@
+/* ==========================================================================
+   theme.css  —  shared look for every staff-facing page.
+
+   Matches the pages that were already restyled (Login, Sidebar, Header):
+   blue -> yellow brand gradient, soft glass cards, spring-eased hover.
+
+   HOW IT WORKS
+   - No component logic is touched. Pages only swap a few className values
+     (rt-shell, rt-aside, rt-header, rt-main, rt-card ...).
+   - Buttons / inputs / tables are restyled by tag + existing Tailwind class
+     signature, so you do NOT have to edit every field or button.
+   - `rt-ui` marks anything that should get themed controls
+     (page shell, modals, password pages).
+
+   IMPORT ORDER (src/index.js):  import './index.css';  then  import './theme.css';
+   ========================================================================== */
+
+/* ---------- 0. Tokens ---------------------------------------------------- */
+:root {
+    --rt-blue-700: #1d4ed8;
+    --rt-blue-600: #2563eb;
+    --rt-blue-500: #3b82f6;
+    --rt-blue-400: #60a5fa;
+    --rt-navy: #1e3a8a;
+    --rt-yellow: #facc15;
+    --rt-yellow-600: #eab308;
+    --rt-yellow-100: #fef9c3;
+  
+    --rt-ink: #1f2937;
+    --rt-ink-soft: #475569;
+    --rt-muted: #6b7280;
+    --rt-line: #e3eaf7;
+    --rt-canvas: #f4f7fe;
+  
+    --rt-field-line: #e8c547;      /* soft gold border on inputs */
+    --rt-field-fill: #ffffff;
+    --rt-field-locked: #f6f8fd;    /* read-only / disabled */
+    --rt-danger: #dc2626;
+    --rt-success: #16a34a;
+  
+    --rt-radius: 0.85rem;
+    --rt-ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --rt-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  
+    --rt-shadow-card: 0 1px 0 #fff inset, 0 24px 60px -32px rgba(30, 58, 138, 0.45), 0 2px 6px -2px rgba(30, 58, 138, 0.08);
+  }
+  
+  /* Poppins is already linked in public/index.html. Scoped to .rt-ui so the
+     public candidate pages (apply / track) keep their own fonts.
+     Delete this rule to keep the browser default font. */
+  .rt-ui {
+    font-family: 'Poppins', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+  
+  /* ---------- 1. Page shell ------------------------------------------------ */
+  .rt-shell {
+    display: flex;
+    min-height: 100vh;
+    color: var(--rt-ink);
+    background:
+      radial-gradient(900px 520px at 100% -8%, rgba(250, 204, 21, 0.16), transparent 62%),
+      radial-gradient(820px 620px at 0% 112%, rgba(59, 130, 246, 0.12), transparent 62%),
+      var(--rt-canvas);
+    background-attachment: fixed;
+    scrollbar-width: thin;
+    scrollbar-color: #93c5fd transparent;
+  }
+  .rt-shell > :not(aside) {
+    flex: 1 1 0%;
+    min-width: 0;
+    max-width: none !important;   /* a page used an inline calc(100% - 256px) */
+  }
+  /* Same canvas for pages that have no sidebar (Attachments). */
+  .rt-bg {
+    color: var(--rt-ink);
+    background:
+      radial-gradient(900px 520px at 100% -8%, rgba(250, 204, 21, 0.16), transparent 62%),
+      radial-gradient(820px 620px at 0% 112%, rgba(59, 130, 246, 0.12), transparent 62%),
+      var(--rt-canvas);
+    background-attachment: fixed;
+  }
+  
+  .rt-aside {
+    flex: 0 0 16rem;
+    width: 16rem;
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    z-index: 30;
+  }
+  .rt-aside > div {
+    min-height: 100%;
+  }
+  
+  .rt-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  
+  .rt-main {
+    flex: 1 1 auto;
+    padding: 1.75rem clamp(1rem, 3vw, 2.5rem) 2.5rem;
+    background: transparent;
+  }
+  .rt-main-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  /* Compact icon-only sidebar on narrow screens (CSS only). */
+  @media (max-width: 900px) {
+    .rt-aside { flex-basis: 4.25rem; width: 4.25rem; }
+    .rt-aside .sb-scene { padding-left: 0.55rem; padding-right: 0.55rem; }
+    .rt-aside .sb-brand,
+    .rt-aside .sb-item p { display: none; }
+    .rt-aside .sb-brand-wrap { justify-content: center; }
+    .rt-aside .sb-item { justify-content: center; padding-left: 0.4rem; padding-right: 0.4rem; }
+    .rt-main { padding: 1rem; }
+  }
+  
+  /* ---------- 2. Cards + title bar ---------------------------------------- */
+  .rt-card {
+    position: relative;
+    width: 100%;
+    max-width: 64rem;
+    margin: 0 auto;
+    padding: 2rem;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-radius: 1.1rem;
+    box-shadow: var(--rt-shadow-card);
+    /* `backwards` so no transform lingers (a lingering transform would trap
+       position:fixed popups that render inside the card). */
+    animation: rtRise 0.55s var(--rt-ease) backwards;
+  }
+  .rt-card-narrow { max-width: 42rem; }
+  .rt-card-wide { max-width: 72rem; }
+  
+  .rt-card-title {
+    position: relative;
+    margin: -2rem -2rem 1.75rem;
+    padding: 1.3rem 2rem;
+    border-radius: 1.1rem 1.1rem 0 0;
+    color: #fff;
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+    text-shadow: 0 1px 2px rgba(15, 23, 42, 0.28);
+    background: linear-gradient(110deg, #1d4ed8 0%, #2563eb 45%, #3b82f6 80%, #60a5fa 100%);
+    box-shadow: 0 10px 24px -14px rgba(30, 58, 138, 0.6);
+  }
+  .rt-card-title::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--rt-yellow) 0%, var(--rt-yellow) 30%, rgba(250, 204, 21, 0) 100%);
+  }
+  
+  @keyframes rtRise {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  
+  @media (max-width: 640px) {
+    .rt-card { padding: 1.25rem; }
+    .rt-card-title { margin: -1.25rem -1.25rem 1.25rem; padding: 1.1rem 1.25rem; }
+  }
+  
+  /* Form labels */
+  .rt-ui label {
+    color: #334155;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  
+  /* ---------- 3. Form controls -------------------------------------------- */
+  /* Everything that is a "real" field. Bare inputs inside composite wrappers
+     (phone box, password box, search) carry outline-none / border-none and are
+     skipped on purpose. */
+  .rt-ui :where(input, select, textarea):where(
+    :not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='hidden'],
+         [class*='outline-none'], [class*='border-none'], .ar-phone-wrap *, .rt-bare)
+  ) {
+    border: 1.5px solid var(--rt-field-line);
+    border-radius: 0.65rem;
+    background-color: var(--rt-field-fill);
+    color: var(--rt-ink);
+    font-size: 0.875rem;
+    line-height: 1.35;
+    padding: 0.55rem 0.8rem;
+    transition: border-color 0.25s ease, box-shadow 0.3s ease, background-color 0.25s ease;
+  }
+  .rt-ui :where(input, select, textarea):where(
+    :not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='hidden'],
+         [class*='outline-none'], [class*='border-none'], .ar-phone-wrap *, .rt-bare)
+  ):hover:not(:disabled):not([readonly]) {
+    border-color: var(--rt-yellow-600);
+  }
+  .rt-ui :where(input, select, textarea):where(
+    :not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='hidden'],
+         [class*='outline-none'], [class*='border-none'], .ar-phone-wrap *, .rt-bare)
+  ):focus {
+    outline: none;
+    border-color: var(--rt-yellow);
+    background-color: #fff;
+    box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.22), 0 8px 20px -10px rgba(37, 99, 235, 0.4);
+  }
+  /* Add User page keeps its own .ar-field class — bring it in line. */
+  .rt-ui .ar-field {
+    border: 1.5px solid var(--rt-field-line) !important;
+    border-radius: 0.65rem !important;
+    padding: 0.55rem 0.8rem !important;
+  }
+  .rt-ui .ar-field:focus {
+    border-color: var(--rt-yellow) !important;
+    box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.22), 0 8px 20px -10px rgba(37, 99, 235, 0.4) !important;
+  }
+  .rt-ui .ar-field.ar-error { border-color: var(--rt-danger) !important; }
+  
+  /* Read-only / disabled (all the "view" pages) */
+  .rt-ui :where(input, select, textarea):where(:disabled, [readonly]):where(
+    :not([class*='outline-none'], [class*='border-none'], .ar-phone-wrap *)
+  ) {
+    background-color: var(--rt-field-locked);
+    border-color: #e3e9f6;
+    color: #334155;
+    cursor: default;
+    box-shadow: none;
+  }
+  .rt-ui :where(input, select, textarea):disabled.italic { color: #94a3b8; }
+  
+  /* Error borders used across the forms (border-red-500 / -400) */
+  .rt-ui .border-red-500,
+  .rt-ui .border-red-400 {
+    border-color: var(--rt-danger) !important;
+  }
+  .rt-ui .border-red-500:focus,
+  .rt-ui .border-red-400:focus {
+    box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.14) !important;
+  }
+  
+  /* Add User's phone box (own .ar-phone-wrap class) */
+  .rt-ui .ar-phone-wrap {
+    border: 1.5px solid var(--rt-field-line);
+    border-radius: 0.65rem;
+    transition: border-color 0.25s ease, box-shadow 0.3s ease;
+  }
+  .rt-ui .ar-phone-wrap:focus-within {
+    border-color: var(--rt-yellow);
+    box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.22);
+  }
+  .rt-ui .ar-phone-wrap select { border-right: 1.5px solid var(--rt-field-line); }
+  
+  /* Wrapper boxes that fake a field (phone input etc.) */
+  .rt-ui div.border-yellow-400 {
+    border-width: 1.5px;
+    border-color: var(--rt-field-line);
+    border-radius: 0.65rem;
+  }
+  /* ...and the read-only versions of those boxes (skills tags on view pages) */
+  .rt-ui div.border-yellow-400.bg-gray-100,
+  .rt-ui div.border-yellow-400.bg-gray-50 {
+    background-color: var(--rt-field-locked);
+    border-color: #e3e9f6;
+  }
+  .rt-ui div.border-yellow-400:focus-within {
+    border-color: var(--rt-yellow);
+    box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.22);
+  }
+  
+  .rt-ui select:where(:not([multiple], [class*='outline-none'], .ar-phone-wrap *)) {
+    -webkit-appearance: none;
+    appearance: none;
+    padding-right: 2.25rem;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%231e3a8a'><path d='M5.5 7.5 10 12l4.5-4.5' stroke='%231e3a8a' stroke-width='1.8' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 0.7rem center;
+    background-size: 1rem;
+  }
+  .rt-ui textarea { resize: vertical; }
+  .rt-ui input[type='checkbox'],
+  .rt-ui input[type='radio'] { accent-color: var(--rt-blue-600); }
+  .rt-ui input::placeholder,
+  .rt-ui textarea::placeholder { color: #9aa6bd; }
+  
+/* Search boxes (GlobalFilter + applied-candidates search):
+   static pill, neutral border, blue magnifier, no movement. */
+   .rt-ui input[placeholder='Search'],
+   .rt-ui input[placeholder='Search...'] {
+     width: 22rem;
+     min-width: 16rem;
+     max-width: 100%;
+     height: 2.75rem;
+     padding: 0.6rem 1.1rem 0.6rem 3rem;
+     font-size: 0.9rem;
+     font-weight: 500;
+     color: var(--rt-ink);
+     background-color: #fff;
+     border: 1px solid #d6e0f2;
+     border-radius: 9999px;
+     box-shadow: 0 1px 2px rgba(30, 58, 138, 0.06);
+     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232563eb' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><circle cx='11' cy='11' r='7'/><path d='m20 20-3.5-3.5'/></svg>");
+     background-repeat: no-repeat;
+     background-position: 1rem center;
+     background-size: 1.2rem;
+     transition: border-color 0.15s ease, box-shadow 0.15s ease;
+   }
+   
+   /* Hover: slightly darker neutral border (beats the yellow hover rule) */
+   .rt-ui input[placeholder='Search']:hover:not(:disabled):not([readonly]),
+   .rt-ui input[placeholder='Search...']:hover:not(:disabled):not([readonly]) {
+     border-color: #b9c9e8;
+   }
+   
+   /* Focus: thin blue border + soft blue ring, no yellow, no size change */
+   .rt-ui input[placeholder='Search']:focus,
+   .rt-ui input[placeholder='Search...']:focus {
+     outline: none;
+     border-color: var(--rt-blue-600);
+     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+   }
+   
+   @media (max-width: 640px) {
+     .rt-ui input[placeholder='Search'],
+     .rt-ui input[placeholder='Search...'] { width: 100%; }
+   }
+  
+  /* ---------- 4. Buttons (matched by the classes they already have) ------- */
+  .rt-ui button {
+    font-family: inherit;
+  }
+  .rt-ui button:focus-visible {
+    outline: 3px solid rgba(37, 99, 235, 0.45);
+    outline-offset: 2px;
+  }
+  .rt-ui button:disabled { cursor: not-allowed; }
+  
+  /* Shared feel */
+  .rt-ui button[class*='from-yellow-400'],
+  .rt-ui button[class*='from-blue-600'],
+  .rt-ui button.bg-blue-600,
+  .rt-ui button.bg-blue-500,
+  .rt-ui button.bg-yellow-500,
+  .rt-ui button.bg-green-600,
+  .rt-ui button.bg-green-500,
+  .rt-ui button.bg-red-600,
+  .rt-ui button.bg-red-500,
+  .rt-ui button.bg-gray-700,
+  .rt-ui button.bg-gray-300,
+  .rt-ui button.bg-gray-200 {
+    border: 0;
+    border-radius: 0.65rem;
+    font-weight: 600;
+    transition: transform 0.3s var(--rt-spring), box-shadow 0.3s ease, background-position 0.5s ease, filter 0.2s ease;
+  }
+  .rt-ui button[class*='from-yellow-400']:hover:not(:disabled),
+  .rt-ui button[class*='from-blue-600']:hover:not(:disabled),
+  .rt-ui button.bg-blue-600:hover:not(:disabled),
+  .rt-ui button.bg-blue-500:hover:not(:disabled),
+  .rt-ui button.bg-yellow-500:hover:not(:disabled),
+  .rt-ui button.bg-green-600:hover:not(:disabled),
+  .rt-ui button.bg-green-500:hover:not(:disabled),
+  .rt-ui button.bg-red-600:hover:not(:disabled),
+  .rt-ui button.bg-red-500:hover:not(:disabled),
+  .rt-ui button.bg-gray-700:hover:not(:disabled) {
+    transform: translateY(-2px);
+  }
+  .rt-ui button[class*='from-yellow-400']:active:not(:disabled),
+  .rt-ui button[class*='from-blue-600']:active:not(:disabled),
+  .rt-ui button.bg-blue-600:active:not(:disabled),
+  .rt-ui button.bg-green-600:active:not(:disabled),
+  .rt-ui button.bg-red-600:active:not(:disabled) {
+    transform: translateY(0) scale(0.97);
+  }
+  
+  /* Primary: brand gradient (Add User, New Opening, Save, Back to Login ...) */
+  .rt-ui button[class*='from-yellow-400'],
+  .rt-ui button[class*='from-blue-600'],
+  .rt-ui button.bg-yellow-500 {
+    color: #fff;
+    background-image: linear-gradient(115deg, #2563eb, #3b82f6 45%, #facc15 135%);
+    background-size: 220% auto;
+    background-position: 0% 0%;
+    box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.55);
+  }
+  .rt-ui button[class*='from-yellow-400']:hover:not(:disabled),
+  .rt-ui button[class*='from-blue-600']:hover:not(:disabled),
+  .rt-ui button.bg-yellow-500:hover:not(:disabled) {
+    background-position: 100% 0%;
+    box-shadow: 0 16px 28px -10px rgba(37, 99, 235, 0.6);
+  }
+  
+  /* Solid blue (toggles, Copy, Save in edit pages) */
+  .rt-ui button.bg-blue-600,
+  .rt-ui button.bg-blue-500 {
+    color: #fff;
+    background-image: linear-gradient(135deg, #1d4ed8, #2563eb 60%, #3b82f6);
+    box-shadow: 0 8px 18px -10px rgba(29, 78, 216, 0.7);
+  }
+  /* Quiet toggle (Trash / Show Deleted when off) and Cancel */
+  .rt-ui button.bg-gray-200,
+  .rt-ui button.bg-gray-300 {
+    color: #334155;
+    background: #fff;
+    box-shadow: inset 0 0 0 1.5px #d6e0f2;
+  }
+  .rt-ui button.bg-gray-200:hover:not(:disabled),
+  .rt-ui button.bg-gray-300:hover:not(:disabled) {
+    background: #eef3fd;
+    box-shadow: inset 0 0 0 1.5px #93b4f0;
+  }
+  /* Success / danger */
+  .rt-ui button.bg-green-600,
+  .rt-ui button.bg-green-500 {
+    color: #fff;
+    background-image: linear-gradient(135deg, #15803d, #22c55e);
+    box-shadow: 0 8px 18px -10px rgba(21, 128, 61, 0.7);
+  }
+  .rt-ui button.bg-red-600,
+  .rt-ui button.bg-red-500 {
+    color: #fff;
+    background-image: linear-gradient(135deg, #b91c1c, #ef4444);
+    box-shadow: 0 8px 18px -10px rgba(185, 28, 28, 0.7);
+  }
+  /* Dark neutral (Back) */
+  .rt-ui button.bg-gray-700 {
+    color: #fff;
+    background-image: linear-gradient(135deg, #1e3a8a, #1e40af);
+    box-shadow: 0 8px 18px -10px rgba(30, 58, 138, 0.7);
+  }
+  .rt-ui button[disabled],
+  .rt-ui button:disabled { opacity: 0.6; }
+  
+  /* Ghost: outlined Cancel / Back buttons that already carry a border class */
+  .rt-ui button.border-gray-400,
+  .rt-ui button.border-gray-900,
+  .rt-overlay button.border-gray-300 {
+    color: #334155;
+    background: #fff;
+    border: 1.5px solid #d6e0f2;
+    border-radius: 0.65rem;
+    font-weight: 600;
+    transition: transform 0.3s var(--rt-spring), background-color 0.2s ease, border-color 0.2s ease;
+  }
+  .rt-ui button.border-gray-400:hover:not(:disabled),
+  .rt-ui button.border-gray-900:hover:not(:disabled),
+  .rt-overlay button.border-gray-300:hover:not(:disabled) {
+    background: #eef3fd;
+    border-color: #93b4f0;
+    transform: translateY(-2px);
+  }
+  
+  /* Toolbar above a table: search on the left, actions on the right */
+  .rt-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    margin-bottom: 1.25rem;
+  }
+  
+  /* ---------- 5. Tables ---------------------------------------------------- */
+  .rt-table-card {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 24rem;
+    max-height: calc(100vh - 15rem);
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid rgba(37, 99, 235, 0.12);
+    border-radius: 1.1rem;
+    box-shadow: var(--rt-shadow-card);
+    animation: rtRise 0.55s var(--rt-ease) backwards;
+  }
+  .rt-table-card > .overflow-auto { flex: 1 1 auto; }
+  
+  .rt-table-card table { border-collapse: separate; border-spacing: 0; width: 100%; }
+  .rt-table-card thead {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    color: #fff;
+    background: linear-gradient(105deg, #1d4ed8 0%, #2563eb 45%, #3b82f6 80%, #60a5fa 100%);
+  }
+  .rt-table-card thead th {
+    padding: 0.85rem 1rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0.05em;
+    text-align: left;
+    color: #fff;
+    background: transparent;
+    text-shadow: 0 1px 1px rgba(15, 23, 42, 0.2);
+    box-shadow: inset 0 -3px 0 var(--rt-yellow);
+  }
+  .rt-table-card tbody td {
+    padding: 0.8rem 1rem;
+    font-size: 0.875rem;
+    color: #1f2937;
+    border-bottom: 1px solid #edf1fb;
+    vertical-align: middle;
+  }
+  .rt-table-card tbody tr { transition: background-color 0.2s ease, box-shadow 0.2s ease; }
+  .rt-table-card tbody tr:hover {
+    background: linear-gradient(90deg, rgba(250, 204, 21, 0.14), rgba(37, 99, 235, 0.05) 60%);
+    box-shadow: inset 3px 0 0 var(--rt-yellow);
+  }
+  .rt-table-card tbody tr:last-child td { border-bottom: 0; }
+  .rt-table-card td[colspan] { color: #94a3b8; }
+  .rt-table-card td span.rounded-full { letter-spacing: 0.03em; }
+  
+  /* Row actions (View / Edit / Delete / Restore) */
+  .rt-table-card td button {
+    padding: 0.3rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: #334155;
+    background: #fff;
+    border: 1.5px solid #d6e0f2;
+    border-radius: 0.55rem;
+    transition: transform 0.25s var(--rt-spring), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .rt-table-card td button:hover {
+    transform: translateY(-1px);
+    background: #eef3fd;
+    border-color: #93b4f0;
+    box-shadow: 0 6px 14px -8px rgba(37, 99, 235, 0.5);
+  }
+  .rt-table-card td button.text-red-600,
+  .rt-table-card td button.text-red-500 { color: #dc2626; border-color: #fbcaca; }
+  .rt-table-card td button.text-red-600:hover,
+  .rt-table-card td button.text-red-500:hover { background: #fef2f2; border-color: #f87171; box-shadow: 0 6px 14px -8px rgba(220, 38, 38, 0.5); }
+  .rt-table-card td button.text-green-600 { color: #15803d; border-color: #bbf0cd; }
+  .rt-table-card td button.text-green-600:hover { background: #f0fdf4; border-color: #4ade80; box-shadow: 0 6px 14px -8px rgba(22, 163, 74, 0.5); }
+  
+  /* Pager */
+  .rt-pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.8rem 1.25rem;
+    font-size: 0.85rem;
+    color: var(--rt-ink-soft);
+    background: #f6f9ff;
+    border-top: 1px solid var(--rt-line);
+  }
+  .rt-ui .rt-pager select { padding-top: 0.35rem; padding-bottom: 0.35rem; border-color: #c9d7f2; }
+  /* Rows-per-page dropdown: blue instead of the yellow hover/focus border */
+  .rt-ui .rt-pager select:hover:not(:disabled) { border-color: #c9d7f2; }
+  .rt-ui .rt-pager select:focus {
+    border-color: #6b9bf0;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+  .rt-ui .rt-pager button {
+    padding: 0.35rem 0.9rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--rt-navy);
+    background: #fff;
+    background-image: none;
+    border: 1.5px solid #c9d7f2;
+    border-radius: 0.55rem;
+    box-shadow: none;
+    transition: transform 0.25s var(--rt-spring), background-color 0.2s ease, border-color 0.2s ease;
+  }
+  .rt-ui .rt-pager button:hover:not(:disabled) {
+    transform: translateY(-1px);
+    background: #eef3fd;
+    border-color: #6b9bf0;
+    box-shadow: none;
+  }
+  .rt-ui .rt-pager button:disabled { opacity: 0.45; }
+
+  /* Pagination component — minimal text links */
+  .rt-pager .rt-pg-left { display: flex; align-items: center; flex-wrap: wrap; gap: 1.25rem; }
+  .rt-pager .rt-pg-left strong { color: var(--rt-ink); font-weight: 700; }
+  .rt-pager .rt-pg-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 0.9rem; }
+  .rt-pager .rt-pg-gap { color: var(--rt-muted); }
+  .rt-ui .rt-pager .rt-pg-link {
+    padding: 0.2rem 0.15rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--rt-ink-soft);
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    cursor: pointer;
+  }
+  .rt-ui .rt-pager .rt-pg-link:hover:not(:disabled) {
+    color: var(--rt-navy);
+    background: transparent;
+    border-bottom-color: #c9d7f2;
+    transform: none;
+  }
+  .rt-ui .rt-pager .rt-pg-link:disabled { cursor: default; }
+  .rt-ui .rt-pager .rt-pg-step { color: var(--rt-navy); font-weight: 600; }
+  .rt-ui .rt-pager .rt-pg-link[aria-current="page"],
+  .rt-ui .rt-pager .rt-pg-link[aria-current="page"]:hover:not(:disabled) {
+    color: var(--rt-navy);
+    font-weight: 700;
+    border-bottom-color: var(--rt-yellow);
+    cursor: default;
+  }
+  
+  /* Plain (non-card) tables — Attachments */
+  .rt-plain-table { border-collapse: separate; border-spacing: 0; border: 1px solid var(--rt-line); border-radius: 0.85rem; overflow: hidden; }
+  .rt-plain-table thead { background: linear-gradient(105deg, #1d4ed8, #2563eb 50%, #60a5fa); color: #fff; }
+  .rt-plain-table th { font-size: 0.75rem; letter-spacing: 0.06em; font-weight: 700; padding: 0.8rem 1rem; }
+  .rt-plain-table td { border-top: 1px solid #edf1fb; padding: 0.7rem 1rem; font-size: 0.875rem; }
+  .rt-plain-table tbody tr:hover { background: rgba(250, 204, 21, 0.1); }
+  
+  /* ---------- 6. Modals ---------------------------------------------------- */
+  .rt-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background:
+      radial-gradient(600px 400px at 85% 10%, rgba(250, 204, 21, 0.18), transparent 60%),
+      rgba(15, 23, 42, 0.5);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    animation: rtFade 0.2s ease both;
+  }
+  /* Any direct child is the dialog panel. */
+  .rt-overlay > div:not(.rt-modal-bare) {
+    max-width: calc(100vw - 2rem);
+    max-height: calc(100vh - 2rem);
+    overflow: auto;
+    background: rgba(255, 255, 255, 0.97);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 1.1rem;
+    box-shadow: 0 40px 80px -30px rgba(15, 23, 42, 0.65), 0 0 0 1px rgba(37, 99, 235, 0.06);
+    animation: rtPop 0.3s var(--rt-spring) both;
+  }
+  .rt-overlay > div:not(.rt-modal-bare) > h2 {
+    color: var(--rt-navy);
+    font-weight: 700;
+  }
+  /* Gradient header strip inside a dialog (Update Status) */
+  .rt-overlay div[class*='bg-gradient-to-r'] {
+    background-image: linear-gradient(110deg, #1d4ed8 0%, #2563eb 45%, #3b82f6 80%, #60a5fa 100%);
+    box-shadow: inset 0 -3px 0 var(--rt-yellow);
+  }
+  .rt-overlay div[class*='bg-gradient-to-r'] h2 { color: #fff; text-shadow: 0 1px 2px rgba(15, 23, 42, 0.28); }
+  .rt-modal-bare {
+    width: 100%;
+    max-width: 24rem;
+    background: none;
+    box-shadow: none;
+    padding: 0;
+    text-align: center;
+  }
+  .rt-modal-bare > div { animation: rtPop 0.3s var(--rt-spring) both; box-shadow: 0 40px 80px -30px rgba(15, 23, 42, 0.65); }
+  .rt-overlay .rt-modal-btns button { min-width: 6.5rem; }
+  
+  @keyframes rtFade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes rtPop {
+    from { opacity: 0; transform: translateY(10px) scale(0.94); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  
+  /* ---------- 7. Standalone password pages -------------------------------- */
+  .rt-auth {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #2563eb 0%, #60a5fa 45%, #facc15 100%);
+    background-size: 220% 220%;
+    animation: rtPan 14s ease-in-out infinite;
+  }
+  .rt-auth::before,
+  .rt-auth::after {
+    content: '';
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(60px);
+    pointer-events: none;
+  }
+  .rt-auth::before { width: 320px; height: 320px; background: #facc15; top: -80px; left: -60px; opacity: 0.45; animation: rtFloat 9s ease-in-out infinite; }
+  .rt-auth::after  { width: 260px; height: 260px; background: #2563eb; bottom: -70px; right: -40px; opacity: 0.45; animation: rtFloat 11s ease-in-out infinite reverse; }
+  .rt-auth > * { position: relative; z-index: 1; }
+  
+  .rt-auth-card {
+    position: relative;
+    background: rgba(255, 255, 255, 0.84);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-radius: 1.1rem;
+    box-shadow: 0 30px 70px -26px rgba(30, 58, 138, 0.55);
+    animation: rtRise 0.7s var(--rt-ease) backwards;
+  }
+  .rt-auth-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: linear-gradient(120deg, #2563eb, #facc15, #2563eb);
+    background-size: 200% 200%;
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation: rtBorder 6s linear infinite;
+    pointer-events: none;
+  }
+  .rt-auth-card > .bg-white { background: transparent; }
+  .rt-auth input { background-color: transparent; }
+  .rt-auth h2 {
+    background: linear-gradient(90deg, #1e293b, #2563eb 50%, #1e293b);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  /* Tighter cell padding so wide tables fit without a horizontal scrollbar */
+  .rt-compact th,
+  .rt-compact td {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+  .rt-auth .rounded-md.border:focus-within {
+    border-color: var(--rt-yellow);
+    box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.2);
+  }
+  /* Let the table card grow with its rows instead of scrolling inside the card */
+  .rt-table-card.rt-no-scroll {
+    max-height: none;
+  }
+  .rt-table-card.rt-no-scroll > .overflow-auto {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  @keyframes rtPan    { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  @keyframes rtFloat  { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(20px, -30px) scale(1.08); } }
+  @keyframes rtBorder { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+  
+  /* ---------- 8. Small helpers -------------------------------------------- */
+  /* Notice strips that sit between header and main */
+  .rt-shell .bg-blue-50.border-blue-200,
+  .rt-shell .bg-yellow-50.border-yellow-200 {
+    border-radius: 0.75rem;
+  }
+  
+  /* Detail pages: tidy spacing between rows */
+  .rt-card .space-y-6 > * + * { margin-top: 1.4rem; }
+  
+  /* ---------- 9. Motion preferences --------------------------------------- */
+  @media (prefers-reduced-motion: reduce) {
+    .rt-card, .rt-table-card, .rt-overlay, .rt-overlay > div, .rt-auth, .rt-auth::before, .rt-auth::after, .rt-auth-card, .rt-auth-card::before {
+      animation: none !important;
+    }
+    .rt-ui button, .rt-ui input, .rt-ui select, .rt-ui textarea { transition-duration: 0.01ms !important; }
+  }
+  

@@ -86,7 +86,23 @@ export const OPENINGCOLUMNS = (permissionid, searchQuery = "") => [
     id: 'name',
     header: 'JOB TITLE',
     accessorKey: 'name',
-    cell: ({ getValue }) => highlightMatch(getValue(), searchQuery),
+    cell: ({ row, getValue }) => {
+      const title = highlightMatch(getValue(), searchQuery);
+      // Staff: clicking the job title opens that opening's dashboard.
+      if (permissionid === "4") return title;
+      return (
+        <span
+          title="Open dashboard"
+          onClick={() => {
+            localStorage.setItem("dashboard_opening_id", row.original.id);
+            window.location.href = "/opening-dashboard";
+          }}
+          className="cursor-pointer text-blue-600 hover:underline"
+        >
+          {title}
+        </span>
+      );
+    },
   },
   {
     id: 'skill',
@@ -151,6 +167,7 @@ export const OPENINGCOLUMNS = (permissionid, searchQuery = "") => [
       return (
         <span
           onClick={() => {
+            localStorage.removeItem("filter_status");
             localStorage.setItem("filter_opening_id", row.original.id);
             localStorage.setItem("filter_opening_name", row.original.name);
             window.location.href = "/applied-candidates";
@@ -169,6 +186,22 @@ export const MANAGERESOURCECOLUMNS = [
     id: 'firstName',
     header: 'FIRSTNAME',
     accessorKey: 'firstName',
+    cell: ({ row, getValue }) => {
+      // Only Admin (permissionid "1") can open the user report
+      if (localStorage.getItem("permissionid") !== "1") return getValue();
+      return (
+        <span
+          title="View user report"
+          onClick={() => {
+            localStorage.setItem("overview_user_id", row.original.id);
+            window.location.href = "/user-overview";
+          }}
+          className="cursor-pointer text-blue-600 hover:underline"
+        >
+          {getValue()}
+        </span>
+      );
+    },
   },
   {
     id: 'technology',

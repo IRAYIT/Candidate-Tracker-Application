@@ -1,227 +1,222 @@
-import { useEffect, useState } from "react";
-import Header from "../Header";
-import Sidebar from "../Sidebar";
 import axios from "axios";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import Sidebar from "../Sidebar";
+import Header from "../Header";
 
-function View_project() {
-  const [project, setProject] = useState(null);
-  const [loading, setLoading]  = useState(true);
+function View_opening() {
+  const [openingname, setOpeningname]       = useState('');
+  // const [hours, setHours]                   = useState('');          // Removed by HR
+  // const [shifttimings, setShifttimings]     = useState('');          // Removed by HR
+  // const [payment, setPayment]               = useState('');          // Removed by HR
+  // const [paymenttype, setPaymenttype]       = useState('');          // Removed by HR
+  const [technology, setTechnology]         = useState('');
+  const [experience, setExperience]         = useState('');
+  // const [employmenttype, setEmploymenttype] = useState('');          // Removed by HR
+  const [skills, setSkills]                 = useState('');
+  const [status, setStatus]                 = useState('');
+  const [location, setLocation]             = useState('');
+  const [description, setDescription]       = useState('');
+  const [publicUrl, setPublicUrl] = useState('');
+  const [copied, setCopied] = useState(false);
   const navigate = useNavigate();
-  const userRole = parseInt(localStorage.getItem("permissionid"));
+
+  // Go back to wherever the user came from (dashboard, filtered list...).
+  // If the page was opened directly there is no history, so use the fallback.
+  const goBack = (fallback) => {
+    if (window.history.state && window.history.state.idx > 0) navigate(-1);
+    else navigate(fallback);
+  };
+const userRole = parseInt(localStorage.getItem("permissionid"));
 
   useEffect(() => {
-    const pid = localStorage.getItem("projectid");
-    if (pid) fetchProject(pid);
+    const openingid = localStorage.getItem("opening_id");
+    axios
+      .get(`https://api.i-raysolutions.com/api/v1/openings/${openingid}`)
+      .then((res) => {
+        setOpeningname(res.data.name);
+        // setHours(res.data.hours);                    // Removed by HR
+        // setShifttimings(res.data.shiftTimings);       // Removed by HR
+        // setPayment(res.data.payment);                 // Removed by HR
+        // setPaymenttype(res.data.paymentType);         // Removed by HR
+        setTechnology(res.data.technology);
+        setSkills(res.data.skill);
+        // setEmploymenttype(res.data.employmentType);   // Removed by HR
+        setExperience(res.data.experience);
+        setStatus(res.data.status);
+        setLocation(res.data.location);
+        setDescription(res.data.description);
+        setPublicUrl(res.data.publicUrl);
+      });
   }, []);
 
-  const fetchProject = async (pid) => {
-    try {
-      const res = await axios.get(`https://api.i-raysolutions.com/api/v1/projects/${pid}`);
-      setProject(res.data);
-    } catch (err) {
-      console.error("Error fetching project:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fmt = (dateStr) => {
-    if (!dateStr) return "—";
-    return new Date(dateStr).toLocaleDateString("en-IN", {
-      day: "2-digit", month: "short", year: "numeric",
+  const handleCopy = () => {
+    navigator.clipboard.writeText(publicUrl).then(() => {
+      setCopied(true);
+  
+      setTimeout(() => {
+        setCopied(false);
+      }, 1000);
     });
   };
 
-  const ReadField = ({ label, value, prefix, fullWidth }) => (
-    <div className={fullWidth ? "w-full" : "w-full md:w-[48%]"}>
+  const ReadField = ({ label, value }) => (
+    <div>
       <label className="font-semibold mb-1 block">{label}</label>
-      <div className="flex">
-        {prefix && (
-          <span className="px-3 py-2 bg-gray-100 border-2 border-r-0 border-yellow-400 rounded-l text-sm font-bold text-gray-500">
-            {prefix}
-          </span>
-        )}
-        <div className={`w-full border-2 border-yellow-400 p-2 ${prefix ? "rounded-r" : "rounded"} bg-gray-50 text-sm text-gray-800 min-h-[42px] flex items-center`}>
-          {value || <span className="text-gray-400">—</span>}
-        </div>
-      </div>
+      <input
+        type="text"
+        value={value ?? ''}
+        readOnly
+        className="border-2 border-yellow-400 p-2 rounded w-full bg-gray-50 text-gray-700"
+      />
     </div>
   );
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex">
-        <aside className="w-64 bg-gradient-to-b from-blue-500 to-yellow-400 min-h-screen"><Sidebar /></aside>
-        <div className="flex-1 flex flex-col">
-          <header className="border-b border-gray-300"><Header /></header>
-          <main className="flex-1 bg-white flex items-center justify-center">
-            <p className="text-gray-400 text-sm">Loading project...</p>
-          </main>
-        </div>
-      </div>
-    );
-  }
-
-  if (!project) {
-    return (
-      <div className="min-h-screen flex">
-        <aside className="w-64 bg-gradient-to-b from-blue-500 to-yellow-400 min-h-screen"><Sidebar /></aside>
-        <div className="flex-1 flex flex-col">
-          <header className="border-b border-gray-300"><Header /></header>
-          <main className="flex-1 bg-white flex items-center justify-center">
-            <p className="text-red-500 text-sm">Project not found.</p>
-          </main>
-        </div>
-      </div>
-    );
-  }
-
-  const roles = project.projectRoles || [];
-  const totalDevelopers = roles.reduce((sum, r) => sum + (r.resourceNames?.length || r.resourceIds?.length || 0), 0);
+  const skillList = skills
+    ? skills.split(',').map(s => s.trim()).filter(Boolean)
+    : [];
 
   return (
-    <div className="min-h-screen flex">
-      <aside className="w-64 bg-gradient-to-b from-blue-500 to-yellow-400 min-h-screen">
+    <div className="rt-shell rt-ui">
+      <aside className="rt-aside">
         <Sidebar />
       </aside>
 
       <div className="flex-1 flex flex-col">
-        <header className="border-b border-gray-300">
+        <header className="rt-header">
           <Header />
         </header>
 
-        <main className="flex-1 bg-white p-8">
-          <div className="max-w-5xl mx-auto my-8 p-8 bg-white rounded-lg shadow-md">
-
-            <h2 className="text-xl font-bold p-6 text-gray-900 rounded-t bg-gradient-to-r from-blue-600 via-blue-400 to-yellow-400 mb-6 shadow">
-              View Project
+        <main className="rt-main">
+          <div className="rt-card">
+            <h2 className="rt-card-title">
+              View Opening
             </h2>
 
             <div className="space-y-6">
 
-              <div className="flex flex-wrap gap-4 justify-between">
-                <ReadField label="Project Name" value={project.name} />
-                <ReadField label="Client Name"  value={project.clientName} />
-                <ReadField label="Start Date"   value={fmt(project.startDate)} />
-                <ReadField label="End Date"     value={fmt(project.endDate)} />
-
-                {/* Buffer Allocation, Developer Allocation, Total Amount — commented out (also comment in DTO) */}
-                {/* <ReadField label="Buffer Allocation"    value={project.totalAmount}     prefix="$" /> */}
-                {/* <ReadField label="Developer Allocation" value={project.developerAmount} prefix="$" /> */}
-                {/* <ReadField label="Total Amount"         value={project.amount}          prefix="$" /> */}
-
-                {/* Status — full width */}
-                <ReadField label="Status" value={project.status} fullWidth />
+              {/* Row: Opening Name (full width — Hours removed) */}
+              <div className="w-full">
+                <ReadField label="Opening Name *" value={openingname} />
               </div>
 
-              <div>
-                <h3 className="text-xl font-bold p-4 text-gray-900 rounded-t bg-gradient-to-r from-blue-600 via-blue-400 to-yellow-400 mb-4 shadow flex items-center justify-between">
-                  <span>Team Assignment</span>
-                  {totalDevelopers > 0 && (
-                    <span className="text-sm font-semibold bg-white text-blue-700 px-3 py-1 rounded-full">
-                      {totalDevelopers} developers · {roles.length} roles
-                    </span>
-                  )}
-                </h3>
-
-                {roles.length === 0 ? (
-                  <p className="text-gray-400 text-sm text-center py-6">No roles assigned to this project.</p>
-                ) : (
-                  <div className="space-y-4">
-                    {roles.map((role, index) => {
-                      const skillList = Array.isArray(role.skills)
-                        ? role.skills
-                        : (role.skills || "").split(",").map((s) => s.trim()).filter(Boolean);
-
-                      const devNames = role.resourceNames?.length
-                        ? role.resourceNames
-                        : (role.resourceIds || []).map(String);
-
-                      return (
-                        <div key={role.id || index} className="border-2 border-yellow-400 rounded-lg overflow-hidden">
-
-                          <div className="flex items-center gap-3 px-4 py-3 bg-gradient-to-r from-blue-600 via-blue-400 to-yellow-400">
-                            <div className="w-7 h-7 rounded-full bg-white text-blue-700 text-xs font-bold flex items-center justify-center flex-shrink-0">
-                              {index + 1}
-                            </div>
-                            <div className="flex flex-col">
-                              <span className="font-bold text-white text-sm">
-                                {role.technology || `Role ${index + 1}`}
-                              </span>
-                              {role.roleLabel && (
-                                <span className="mt-0.5 inline-flex">
-                                  <span className="text-xs font-semibold bg-white text-blue-700 px-2 py-0.5 rounded-full">
-                                    {role.roleLabel}
-                                  </span>
-                                </span>
-                              )}
-                            </div>
-                            {devNames.length > 0 && (
-                              <span className="ml-auto text-xs font-bold bg-white text-green-700 px-3 py-1 rounded-full flex-shrink-0">
-                                ✓ {devNames.length} assigned
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="p-4 bg-white space-y-4">
-                            <div>
-                              <label className="font-semibold mb-2 block text-sm">Skills</label>
-                              {skillList.length > 0 ? (
-                                <div className="flex flex-wrap gap-2">
-                                  {skillList.map((s) => (
-                                    <span key={s} className="bg-gray-100 text-gray-700 text-xs font-medium px-3 py-1 rounded-full border border-gray-300">
-                                      {s}
-                                    </span>
-                                  ))}
-                                </div>
-                              ) : (
-                                <p className="text-gray-400 text-sm">No skills listed</p>
-                              )}
-                            </div>
-
-                            <div>
-                              <label className="font-semibold mb-2 block text-sm">Assigned Developers</label>
-                              {devNames.length > 0 ? (
-                                <div className="flex flex-wrap gap-2">
-                                  {devNames.map((name) => (
-                                    <span key={name} className="flex items-center gap-1.5 bg-green-50 text-green-800 border border-green-200 text-xs font-semibold px-3 py-1 rounded-full">
-                                      <span>👤</span> {name}
-                                    </span>
-                                  ))}
-                                </div>
-                              ) : (
-                                <p className="text-gray-400 text-sm">No developers assigned</p>
-                              )}
-                            </div>
-                          </div>
-
-                        </div>
-                      );
-                    })}
+              {/* Removed by HR:
+                <div className="flex flex-wrap gap-4 justify-between">
+                  <div className="w-full md:w-[48%]">
+                    <ReadField label="Hours *" value={hours} />
                   </div>
-                )}
+                </div>
+                <div className="flex flex-wrap gap-4 justify-between">
+                  <div className="w-full md:w-[48%]">
+                    <ReadField label="Shift Timings *" value={shifttimings} />
+                  </div>
+                  <div className="w-full md:w-[48%]">
+                    <ReadField label="Payment" value={payment} />
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-4 justify-between">
+                  <div className="w-full md:w-[48%]">
+                    <ReadField label="Payment Type *" value={paymenttype} />
+                  </div>
+                </div>
+              */}
+
+              {/* Row: Technology (full width — Payment Type removed) */}
+              <div className="w-full">
+                <ReadField label="Technology *" value={technology} />
               </div>
 
-              {/* ── Action Buttons ── */}
-              <div className="flex gap-4 p-4 items-center justify-center mt-4">
-                <button
-                  onClick={() => navigate("/manageprojects")}
-                  className="border-2 rounded-2xl border-gray-900 px-4 py-2 cursor-pointer"
-                >
-                  Back
-                </button>
+              <div className="flex flex-wrap gap-4 justify-between">
+                <div className="w-full md:w-[48%]">
+                  <ReadField label="Experience *" value={experience} />
+                </div>
+                {/* Removed by HR:
+                  <div className="w-full md:w-[48%]">
+                    <ReadField label="Employment Type *" value={employmenttype} />
+                  </div>
+                */}
+                <div className="w-full md:w-[48%]">
+                  <ReadField label="Location *" value={location} />
+                </div>
+              </div>
 
-                {userRole !== 4 && (
+              <div className="w-full">
+                <label className="font-semibold mb-1 block">Skills *</label>
+                <div className="border-2 border-yellow-400 rounded p-2 min-h-[42px] bg-gray-50 flex flex-wrap gap-2">
+                  {skillList.length > 0 ? (
+                    skillList.map((skill) => (
+                      <span
+                        key={skill}
+                        className="inline-flex items-center bg-blue-50 text-blue-700 border border-blue-200 text-xs font-medium px-3 py-1 rounded-full"
+                      >
+                        {skill}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-gray-400 text-sm">No skills listed</span>
+                  )}
+                </div>
+              </div>
+
+              <div className="w-full">
+                <ReadField label="Status *" value={status} />
+              </div>
+
+              <div className="w-full">
+                <label className="font-semibold mb-1 block">
+                  Job Opening url
+                </label>
+
+                <div className="flex items-center border-2 border-yellow-400 rounded w-full bg-gray-50">
+                  <input
+                    type="text"
+                    value={publicUrl ?? ''}
+                    readOnly
+                    className="p-2 flex-1 bg-gray-50 text-gray-700 outline-none"
+                  />
+
                   <button
-                    onClick={() => navigate("/edit_project")}
-                    className="border-2 rounded-2xl border-gray-900 px-4 py-2 cursor-pointer bg-green-600 text-white hover:bg-green-700 transition"
+                    type="button"
+                    onClick={handleCopy}
+                    className={`px-4 py-2 mr-1 rounded font-semibold text-sm transition ${
+                      copied
+                        ? "bg-green-600 text-white"
+                        : "bg-gradient-to-r from-blue-600 via-blue-400 to-yellow-400 text-white hover:from-blue-700 hover:via-blue-500 hover:to-yellow-500"
+                    }`}
                   >
-                    Edit
+                    {copied ? "✓ Copied" : "Copy"}
                   </button>
-                )}
+                </div>
               </div>
 
+              <div className="w-full">
+                <label className="font-semibold mb-1 block">Description</label>
+                <textarea
+                  value={description ?? ''}
+                  readOnly
+                  className="border-2 border-yellow-400 p-2 rounded w-full resize-none bg-gray-50 text-gray-700"
+                  rows={5}
+                />
+              </div>
+
+            </div>
+
+            <div className="flex gap-4 p-4 items-center justify-center mt-8">
+              <button
+                onClick={() => goBack('/current_openings')}
+                className="px-6 py-2 rounded-md border border-gray-400 bg-white text-gray-800 hover:bg-gray-100 transition cursor-pointer"
+              >
+                Back
+              </button>
+
+              {userRole !== 4 && (  // ✅ Edit button hidden for role 4
+                <button
+                  onClick={() => navigate('/edit_opening')}
+                  className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-md font-semibold transition cursor-pointer"
+                >
+                  Edit
+                </button>
+              )}
             </div>
           </div>
         </main>
@@ -230,4 +225,4 @@ function View_project() {
   );
 }
 
-export default View_project;
+export default View_opening;

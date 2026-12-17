@@ -4,6 +4,8 @@ import Header from "./Header";
 import Sidebar from "./Sidebar";
 import { ClipLoader } from "react-spinners";
 import { highlightMatch } from "./column";
+import Pagination from "./components/Pagination";
+import useQuietState from "./useQuietState";
 
 const BASE_URL = "https://api.i-raysolutions.com/api/public/apply";
 const STATUS_OPTIONS = ["APPLIED", "SHORTLISTED", "REJECTED", "INTERVIEW","SELECTED"];
@@ -66,12 +68,24 @@ const renderSkillsCell = (skillStr, visibleCount = 3, query = "") => {
   );
 };
 
-function AppliedCandidates() {
-  const [permissionid, setPermissionid] = useState("");
-  const [candidates, setCandidates] = useState([]);
+// Shows a salary with commas, e.g. ₹7,50,000. Empty or invalid values show "—".
+const formatSalary = (currency, value) => {
+  const n = Number(String(value ?? "").replace(/[^0-9.]/g, ""));
+  if (!value || !n) return "—";
+  const symbol = currency || "₹";
+  return `${symbol}${n.toLocaleString(symbol === "₹" ? "en-IN" : "en-US")}`;
+};
+
+function AppliedCandidates({ referralsOnly = false }) {
+  const [permissionid, setPermissionid] = useState(() => localStorage.getItem("permissionid") || "");
+  const [candidates, setCandidates] = useQuietState([]);
   const [loading, setLoading] = useState(false);
-  const [filterOpeningName, setFilterOpeningName] = useState("");
-  const [filterOpeningId, setFilterOpeningId] = useState(null);
+  const [filterOpeningName, setFilterOpeningName] = useState(() => localStorage.getItem("filter_opening_name") || "");
+  const [filterOpeningId, setFilterOpeningId] = useState(() => localStorage.getItem("filter_opening_id") || null);
+  // Set by the dashboard's pipeline / tiles (e.g. "INTERVIEW")
+  const [filterStatus, setFilterStatus] = useState(localStorage.getItem("filter_status") || "");
+// Set by the opening dashboard's "Where applicants came from" (e.g. "LinkedIn"); used once, then cleared
+const [filterSource, setFilterSource] = useState(localStorage.getItem("filter_source") || "");
   const [error, setError] = useState(null);
   const [search, setSearch] = useState("");
   const [editModal, setEditModal] = useState({ open: false, candidateId: null, currentStatus: "" });
@@ -88,24 +102,31 @@ function AppliedCandidates() {
   useEffect(() => {
     const temp_permissionid = localStorage.getItem("permissionid");
     setPermissionid(temp_permissionid);
+    localStorage.removeItem("filter_source");
 
     const openingId = localStorage.getItem("filter_opening_id");
     const openingName = localStorage.getItem("filter_opening_name");
 
-    if (openingId) {
-        setFilterOpeningId(openingId);
+    if (openingId && !referralsOnly) {
+      setFilterOpeningId(openingId);
         setFilterOpeningName(openingName);
         fetchCandidatesByOpening(openingId);   // ← filtered
-    } else {
+      } else {
         fetchCandidates();                     // ← all candidates
     }
+
   }, []);
 
-  const fetchCandidatesByOpening = async (openingId) => {
+  const fetchCandidatesByOpening = async (openingId, source = filterSource) => {
     try {
         setLoading(true);
         setError(null);
-        const res = await fetch(`https://api.i-raysolutions.com/api/public/apply/byOpening/${openingId}`);
+        const isReferralFilter = (source || "").trim().toLowerCase() === "referral";
+        const res = await fetch(
+          isReferralFilter
+            ? `${BASE_URL}/referrals/byOpening/${openingId}`
+            : `https://api.i-raysolutions.com/api/public/apply/byOpening/${openingId}`
+        );
         if (!res.ok) throw new Error("Failed to fetch candidates");
         const data = await res.json();
         setCandidates(sortByFirstName(data));
@@ -120,7 +141,7 @@ function AppliedCandidates() {
     try {
       setLoading(true);
       setError(null);
-      const res = await fetch(`${BASE_URL}/getAllCandidate`);
+      const res = await fetch(referralsOnly ? `${BASE_URL}/referrals` : `${BASE_URL}/getAllCandidate`);
       if (!res.ok) throw new Error("Failed to fetch candidates");
       const data = await res.json();
       setCandidates(sortByFirstName(data));
@@ -138,7 +159,7 @@ function AppliedCandidates() {
     try {
       setLoading(true);
       setError(null);
-      const res = await fetch(`${BASE_URL}/deleted`);
+      const res = await fetch(referralsOnly ? `${BASE_URL}/referrals/deleted` : `${BASE_URL}/deleted`);
       if (!res.ok) throw new Error("Failed to fetch deleted candidates");
       const data = await res.json();
       setCandidates(sortByFirstName(data));
@@ -166,14 +187,45 @@ function AppliedCandidates() {
     }
   };
 
-  const filtered = candidates.filter((c) => {
-    const q = search.toLowerCase();
-    return (
-      c.firstName?.toLowerCase().includes(q) ||
-      c.lastName?.toLowerCase().includes(q) ||
-      c.email?.toLowerCase().includes(q) ||
-      c.skills?.toLowerCase().includes(q)           // add skills search
-    );
+    // Quietly re-check the list every 30 s while this tab is open.
+    useEffect(() => {
+      const refresh = async () => {
+        if (document.visibilityState !== "visible") return;
+        try {
+          const url = showDeleted
+            ? (referralsOnly ? `${BASE_URL}/referrals/deleted` : `${BASE_URL}/deleted`)
+            : filterOpeningId
+              ? ((filterSource || "").trim().toLowerCase() === "referral"
+                  ? `${BASE_URL}/referrals/byOpening/${filterOpeningId}`
+                  : `${BASE_URL}/byOpening/${filterOpeningId}`)
+              : (referralsOnly ? `${BASE_URL}/referrals` : `${BASE_URL}/getAllCandidate`);
+          const res = await fetch(url);
+          if (!res.ok) return;
+          setCandidates(sortByFirstName(await res.json()));
+        } catch (e) {
+          /* ignore, the next tick retries */
+        }
+      };
+      const timer = setInterval(refresh, 30000);
+      document.addEventListener("visibilitychange", refresh);
+      return () => {
+        clearInterval(timer);
+        document.removeEventListener("visibilitychange", refresh);
+      };
+      
+    }, [showDeleted, filterOpeningId, filterSource]);
+    const filtered = candidates.filter((c) => {
+      if (filterStatus && !showDeleted && c.applicationStatus !== filterStatus) return false;
+      if (filterSource && !showDeleted && (c.source && c.source.trim() ? c.source : "Unknown") !== filterSource) return false;
+      const q = search.toLowerCase();
+      return (
+        c.firstName?.toLowerCase().includes(q) ||
+        c.lastName?.toLowerCase().includes(q) ||
+        c.email?.toLowerCase().includes(q) ||
+        c.skills?.toLowerCase().includes(q) ||        // add skills search
+        c.referralEmployeeId?.toLowerCase().includes(q) ||   // search by Employee ID
+        c.jobTitle?.toLowerCase().includes(q)             // search by Job Title
+      );
   });
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
@@ -183,7 +235,7 @@ function AppliedCandidates() {
   // stranding the user on a now-empty page.
   useEffect(() => {
     setPageIndex(0);
-  }, [search, candidates.length]);
+  }, [search]);
 
   // Clamp in case pageSize grows/shrinks the page count out from under the
   // current index (e.g. switching from "Show 5" to "Show 20" on page 3).
@@ -192,6 +244,10 @@ function AppliedCandidates() {
   }, [pageCount]);
 
   const paginated = filtered.slice(pageIndex * pageSize, pageIndex * pageSize + pageSize);
+
+  // Same compact layout on both Job Applied and Employee Referrals pages.
+  const noWrap = "";
+  const emailCellStyle = { minWidth: "12rem", overflowWrap: "anywhere" };
 
   const handleView = (candidateId) => {
     localStorage.setItem("view_candidate_id", candidateId);
@@ -260,6 +316,7 @@ function AppliedCandidates() {
       SHORTLISTED: "bg-yellow-100 text-yellow-700",
       INTERVIEW: "bg-purple-100 text-purple-700",
       OFFERED: "bg-green-100 text-green-700",
+      SELECTED: "bg-green-100 text-green-700",
       HIRED: "bg-emerald-100 text-emerald-700",
       REJECTED: "bg-red-100 text-red-700",
     };
@@ -267,20 +324,54 @@ function AppliedCandidates() {
   };
 
   return (
-    <div className="min-h-screen flex">
+    <div className="rt-shell rt-ui">
       {/* Sidebar */}
-      <aside className="w-64 bg-gradient-to-b from-blue-500 to-yellow-400 min-h-screen">
+      <aside className="rt-aside">
         <Sidebar />
       </aside>
 
       {/* Main content */}
       <div className="flex-1 flex flex-col" style={{ maxWidth: "calc(100% - 256px)" }}>
-        <header className="border-b border-gray-200 bg-white">
-          <Header />
+        <header className="rt-header">
+        <Header />
         </header>
 
+        {filterStatus && !showDeleted && (
+          <div className="flex items-center justify-between mx-6 mt-4 px-4 py-2 bg-blue-50 border border-blue-200 rounded-md">
+            <span className="text-sm text-gray-700">
+              Showing stage: <span className="text-blue-600 font-semibold">{filterStatus}</span>
+            </span>
+            <button
+              onClick={() => {
+                localStorage.removeItem("filter_status");
+                setFilterStatus("");
+              }}
+              className="text-xs text-red-500 hover:underline cursor-pointer ml-4"
+            >
+              ✕ Clear Filter
+            </button>
+          </div>
+        )}
+
+        {filterSource && !showDeleted && (
+          <div className="flex items-center justify-between mx-6 mt-4 px-4 py-2 bg-blue-50 border border-blue-200 rounded-md">
+            <span className="text-sm text-gray-700">
+              Showing applicants from: <span className="text-blue-600 font-semibold">{filterSource}</span>
+            </span>
+            <button
+              onClick={() => {
+                setFilterSource("");
+                if (filterOpeningId) fetchCandidatesByOpening(filterOpeningId, "");
+              }}
+              className="text-xs text-red-500 hover:underline cursor-pointer ml-4"
+            >
+              ✕ Clear Filter
+            </button>
+          </div>
+        )}
+
         {filterOpeningName && !showDeleted && (
-            <div className="flex items-center justify-between mb-4 px-4 py-2 bg-blue-50 border border-blue-200 rounded-md">
+            <div className="flex items-center justify-between mx-6 mt-4 px-4 py-2 bg-blue-50 border border-blue-200 rounded-md">
                 <span className="text-sm text-gray-700">
                     Showing candidates for: <span className="text-blue-600 font-semibold">{filterOpeningName}</span>
                 </span>
@@ -300,22 +391,22 @@ function AppliedCandidates() {
         )}
 
         {showDeleted && (
-          <div className="flex items-center justify-between mb-4 px-4 py-2 bg-yellow-50 border border-yellow-200 rounded-md">
+          <div className="flex items-center justify-between mx-6 mt-4 px-4 py-2 bg-yellow-50 border border-yellow-200 rounded-md">
             <span className="text-sm text-gray-700">
               Showing <span className="text-yellow-700 font-semibold">deleted</span> candidates
             </span>
           </div>
         )}
 
-        <main className="flex-1 bg-gray-50 p-6 overflow-x-auto">
+        <main className="rt-main">
           {/* Search bar */}
-          <div className="flex items-center justify-between mb-6">
+          <div className="rt-toolbar">
             <input
               type="text"
-              placeholder="Search..."
+              placeholder="Search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="border border-yellow-400 rounded-md px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 w-64"
+              className="w-64 text-sm"
             />
 
             {/* Show Deleted toggle — Admin only */}
@@ -352,12 +443,12 @@ function AppliedCandidates() {
               <ClipLoader size={60} color="#FACC15" />
             </div>
           ) : (
-            <div className="p-5 rounded-lg border border-gray-300 bg-white shadow h-[500px] flex flex-col">
+            <div className="rt-table-card rt-no-scroll">
               <div className="overflow-auto flex-grow">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gradient-to-br from-blue-600 via-blue-400 to-yellow-400 text-white sticky top-0 z-10">
-                    <tr>
-                      {["First Name", "Last Name", "Email", "Experience", "Expected Salary", "Skills", "Status", "Actions"].map(
+              <table className="min-w-full divide-y divide-gray-200 rt-compact">
+                <thead className="bg-gradient-to-br from-blue-600 via-blue-400 to-yellow-400 text-white sticky top-0 z-10">
+                    <tr style={{ height: "3.57rem" }}>
+                    {[...(referralsOnly ? ["Employee ID"] : []), "First Name", "Last Name", "Email", "Job Title", "Experience", "Current Salary", "Expected Salary", "Skills", "Status", "Actions"].map(
                         (h) => (
                           <th key={h} className="px-6 py-3 text-left text-sm font-semibold uppercase tracking-wider">
                             {h}
@@ -369,30 +460,46 @@ function AppliedCandidates() {
                   <tbody className="bg-white divide-y divide-gray-100">
                     {paginated.length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="px-6 py-10 text-center text-gray-400 text-sm">
+                        <td colSpan={referralsOnly ? 11 : 10} className="px-6 py-10 text-center text-gray-400 text-sm">
                           {showDeleted ? "No deleted candidates found." : "No candidates found."}
                         </td>
                       </tr>
                     ) : (
                       paginated.map((c) => (
                         <tr key={c.id} className="hover:bg-gray-50 transition">
-                          <td className="px-6 py-4 text-sm">{highlightMatch(c.firstName, search)}</td>
-                          <td className="px-6 py-4 text-sm">{highlightMatch(c.lastName, search)}</td>
-                          <td className="px-6 py-4 text-sm">{highlightMatch(c.email, search)}</td>
-                          <td className="px-6 py-4 text-sm">{c.experience} yrs</td>
+                          {referralsOnly && (
+                            <td className="px-6 py-4 text-sm font-medium" style={{ overflowWrap: "anywhere" }}>
+                            {c.referralEmployeeId ? highlightMatch(c.referralEmployeeId, search) : "—"}
+                            </td>
+                          )}
+                          <td className={`px-6 py-4 text-sm ${noWrap}`}>{highlightMatch(c.firstName, search)}</td>
+                          <td className={`px-6 py-4 text-sm ${noWrap}`}>{highlightMatch(c.lastName, search)}</td>
+                          <td className="px-6 py-4 text-sm" style={emailCellStyle}>{highlightMatch(c.email, search)}</td>
                           <td className="px-6 py-4 text-sm">
-                            {c.expectedSalaryCurrency || "₹"}{c.expectedSalary?.toLocaleString()}
+                            <div
+                              title={c.jobTitle || ""}
+                              style={{ maxWidth: "12rem", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}
+                            >
+                              {c.jobTitle ? highlightMatch(c.jobTitle, search) : "—"}
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 text-sm whitespace-nowrap">{c.experience} yrs</td>
+                          <td className="px-6 py-4 text-sm whitespace-nowrap">
+                            {formatSalary(c.currentSalaryCurrency, c.currentSalary)}
+                          </td> 
+                          <td className="px-6 py-4 text-sm whitespace-nowrap">
+                            {formatSalary(c.expectedSalaryCurrency, c.expectedSalary)}
                           </td>
                           <td className="px-6 py-4 text-sm">
                             {renderSkillsCell(c.skills || c.skillSet, 3, search)}
                           </td>
-                          <td className="px-6 py-4 text-sm">
-                            <span className={`px-2 py-1 rounded-full text-xs font-semibold uppercase ${statusBadge(c.applicationStatus)}`}>
+                          <td className="px-6 py-4 text-sm whitespace-nowrap">
+                              <span className={`px-2 py-1 rounded-full text-xs font-semibold uppercase ${statusBadge(c.applicationStatus)}`}>
                               {c.applicationStatus}
                             </span>
                           </td>
                           <td className="px-6 py-4 text-sm">
-                            <div className="flex gap-2 flex-nowrap">
+                          <div className="flex gap-2 flex-wrap">
 
                               {/* View — all roles */}
                               <button
@@ -441,41 +548,16 @@ function AppliedCandidates() {
               </div>
 
               {/* Footer */}
-              <div className="flex items-center justify-between px-6 py-4 border-t bg-gray-100 text-sm text-gray-600">
-                <div className="flex items-center gap-4">
-                  <span>Total: {filtered.length} candidate{filtered.length !== 1 ? "s" : ""}</span>
-                  <select
-                    value={pageSize}
-                    onChange={(e) => setPageSize(Number(e.target.value))}
-                    className="border border-gray-300 rounded px-3 py-1 text-sm bg-white"
-                  >
-                    {[5, 10, 20].map((size) => (
-                      <option key={size} value={size}>
-                        Show {size}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-x-2 flex items-center">
-                  <button
-                    onClick={() => setPageIndex((prev) => Math.max(prev - 1, 0))}
-                    disabled={pageIndex === 0}
-                    className="px-3 py-1 border border-gray-700 bg-white text-sm rounded disabled:opacity-50 hover:bg-gray-100 cursor-pointer"
-                  >
-                    Previous
-                  </button>
-                  <button
-                    onClick={() => setPageIndex((prev) => Math.min(prev + 1, pageCount - 1))}
-                    disabled={pageIndex >= pageCount - 1}
-                    className="px-3 py-1 border border-gray-700 bg-white text-sm rounded disabled:opacity-50 hover:bg-gray-100 cursor-pointer"
-                  >
-                    Next
-                  </button>
-                  <span className="ml-2 text-sm text-gray-600">
-                    Page {pageIndex + 1} of {pageCount}
-                  </span>
-                </div>
-              </div>
+              <Pagination
+                pageIndex={pageIndex}
+                pageCount={pageCount}
+                pageSize={pageSize}
+                totalItems={filtered.length}
+                onPageChange={setPageIndex}
+                onPageSizeChange={(s) => { setPageSize(s); setPageIndex(0); }}
+                pageSizeOptions={[10, 20, 50]}
+                itemLabel="candidate"
+              />
             </div>
           )}
         </main>
@@ -484,7 +566,7 @@ function AppliedCandidates() {
       {/* Edit Status Modal */}
       {editModal.open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50"
+          className="rt-overlay rt-ui"
           style={{ position: "fixed", top: 0, left: 0, width: "100%", height: "100%", overflow: "hidden" }}
         >
           <div className="bg-white rounded-2xl shadow-2xl w-96 overflow-hidden">
@@ -499,7 +581,7 @@ function AppliedCandidates() {
               <select
                 value={newStatus}
                 onChange={(e) => setNewStatus(e.target.value)}
-                className="w-full mt-1 border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                className="w-full mt-1 text-sm"
               >
                 {STATUS_OPTIONS.map((s) => (
                   <option key={s} value={s}>{s}</option>
@@ -528,7 +610,7 @@ function AppliedCandidates() {
       {/* Delete Confirm Modal */}
       {deleteModal.open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50"
+          className="rt-overlay rt-ui"
           style={{ position: "fixed", top: 0, left: 0, width: "100%", height: "100%", overflow: "hidden" }}
         >
           <div className="bg-white rounded-lg shadow-lg text-center" style={{ width: "350px", padding: "24px" }}>
@@ -555,7 +637,7 @@ function AppliedCandidates() {
       {/* Restore Confirm Modal */}
       {restoreModal.open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50"
+          className="rt-overlay rt-ui"
           style={{ position: "fixed", top: 0, left: 0, width: "100%", height: "100%", overflow: "hidden" }}
         >
           <div className="bg-white rounded-lg shadow-lg text-center" style={{ width: "350px", padding: "24px" }}>

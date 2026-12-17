@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { ClipLoader } from "react-spinners";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
+import { apiError } from "./setupAuth";
 
 // NOTE: Skill list is currently unused in the rendered form (Skills field is
 // hidden), but kept in place in case the field is re-enabled later.
@@ -280,6 +281,12 @@ function EditProfile() {
   const [firstName, setFirstName]               = useState("");
   const [lastName, setLastName]                 = useState("");
   const [email, setEmail]                       = useState("");
+  // ── verifying a changed email ──
+  const [originalEmail, setOriginalEmail]       = useState("");
+  const [emailSent, setEmailSent]               = useState(false);
+  const [emailCode, setEmailCode]               = useState("");
+  const [emailBusy, setEmailBusy]               = useState(false);
+  const [emailMsg, setEmailMsg]                 = useState("");
   const [phoneDialCode, setPhoneDialCode]       = useState('+91');
   const [phone, setPhone]                       = useState("");
   const [technology, setTechnology]             = useState("");
@@ -326,6 +333,7 @@ function EditProfile() {
           setFirstName(data.firstName || "");
           setLastName(data.lastName || "");
           setEmail(data.email || "");
+          setOriginalEmail(data.email || "");
 
           const rawPhone = data.phone || "";
           const matchedCountry = PHONE_COUNTRIES.find(c => rawPhone.startsWith(c.code));
@@ -399,11 +407,51 @@ function EditProfile() {
     return newErrors;
   };
 
+  const emailChanged = () =>
+    email.trim().toLowerCase() !== originalEmail.trim().toLowerCase();
+
+  const sendEmailCode = () => {
+    setEmailBusy(true);
+    setEmailMsg("");
+    axios
+      .post("https://api.i-raysolutions.com/api/v1/user/email-change/send", { newEmail: email.trim() })
+      .then(() => {
+        setEmailSent(true);
+        setEmailMsg("We sent a 6-digit code to the new address. It is valid for 10 minutes.");
+      })
+      .catch((err) => setEmailMsg(apiError(err, "Could not send the code. Please try again.")))
+      .finally(() => setEmailBusy(false));
+  };
+
+  const confirmEmailCode = () => {
+    if (!/^\d{6}$/.test(emailCode)) {
+      setEmailMsg("Enter the 6-digit code.");
+      return;
+    }
+    setEmailBusy(true);
+    setEmailMsg("");
+    axios
+      .post("https://api.i-raysolutions.com/api/v1/user/email-change/verify", { otp: emailCode })
+      .then(() => {
+        setOriginalEmail(email.trim());
+        setEmailSent(false);
+        setEmailCode("");
+        setErrors((prev) => ({ ...prev, email: "" }));
+        setEmailMsg("✓ Email verified and updated. You will use it the next time you log in.");
+      })
+      .catch((err) => setEmailMsg(apiError(err, "Invalid or expired code.")))
+      .finally(() => setEmailBusy(false));
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     const newErrors = validateFields();
     setErrors(newErrors);
     if (Object.keys(newErrors).length > 0) return;
+    if (emailChanged()) {
+      setErrors((prev) => ({ ...prev, email: "Verify your new email address with the code before saving." }));
+      return;
+    }
     setLoading(true);
 
     const roleToPermissionId = { Admin: 1, HR: 2, Manager: 3, Employee: 4 };
@@ -421,7 +469,7 @@ function EditProfile() {
       linkedin: "",
       startDate: startdate,
       endDate: enddate,
-      skill: null,
+      skill: skill || null,
       technology: finalTechnology,
       experience,
       employmentType: employmenttype,
@@ -448,17 +496,17 @@ function EditProfile() {
   };
 
   return (
-    <div className="min-h-screen flex">
-      <aside className="w-64 bg-gradient-to-b from-blue-500 to-yellow-400 min-h-screen">
+    <div className="rt-shell rt-ui">
+      <aside className="rt-aside">
         <Sidebar />
       </aside>
       <div className="flex-1 flex flex-col">
-        <header className="border-b border-gray-300">
+        <header className="rt-header">
           <Header />
         </header>
-        <main className="flex-1 bg-white p-8">
-          <div className="max-w-5xl mx-auto my-8 p-8 bg-white rounded-lg shadow-md">
-            <h2 className="text-xl font-bold p-6 text-gray-900 rounded-t bg-gradient-to-r from-blue-600 via-blue-400 to-yellow-400 mb-6 shadow">
+        <main className="rt-main">
+          <div className="rt-card">
+            <h2 className="rt-card-title">
               Edit Profile
             </h2>
 
@@ -490,9 +538,36 @@ function EditProfile() {
                     {errors.lastName && <p className="text-red-600 text-sm">{errors.lastName}</p>}
                   </div>
                   <div className="w-full md:w-[48%]">
-                    <label className="font-semibold mb-1 block">Email *</label>
-                    <input type="email" value={email} onChange={(e) => { setEmail(e.target.value); setErrors(prev => ({ ...prev, email: '' })); }} className="border-2 border-yellow-400 p-2 rounded w-full" />
+                  <label className="font-semibold mb-1 block">Email *</label>
+                    <input type="email" value={email} onChange={(e) => { setEmail(e.target.value); setErrors(prev => ({ ...prev, email: '' })); setEmailSent(false); setEmailCode(''); setEmailMsg(''); }} className="border-2 border-yellow-400 p-2 rounded w-full" />
                     {errors.email && <p className="text-red-600 text-sm">{errors.email}</p>}
+
+                    {emailChanged() && (
+                      <div className="mt-2 space-y-2">
+                        {!emailSent ? (
+                          <button type="button" onClick={sendEmailCode} disabled={emailBusy}
+                            className="px-3 py-1.5 rounded bg-yellow-400 text-black text-sm font-semibold cursor-pointer disabled:opacity-60">
+                            {emailBusy ? "Sending…" : "Send verification code to new email"}
+                          </button>
+                        ) : (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <input type="text" inputMode="numeric" maxLength={6} value={emailCode}
+                              onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, ""))}
+                              placeholder="6-digit code"
+                              className="border-2 border-yellow-400 p-1.5 rounded w-36 text-center tracking-widest" />
+                            <button type="button" onClick={confirmEmailCode} disabled={emailBusy}
+                              className="px-3 py-1.5 rounded bg-yellow-400 text-black text-sm font-semibold cursor-pointer disabled:opacity-60">
+                              {emailBusy ? "Checking…" : "Verify"}
+                            </button>
+                            <button type="button" onClick={sendEmailCode} disabled={emailBusy}
+                              className="text-sm text-gray-700 underline cursor-pointer">
+                              Resend code
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    {emailMsg && <p className="text-sm text-gray-700 mt-1">{emailMsg}</p>}
                   </div>
                 </div>
 
@@ -625,7 +700,7 @@ function EditProfile() {
 
                 {/* Buttons */}
                 <div className="flex gap-4 justify-center mt-8">
-                  <button type="button" onClick={() => navigate('/manageresources')} className="px-6 py-2 rounded-md border border-gray-400 bg-white text-gray-800 hover:bg-gray-100 transition cursor-pointer">Back</button>
+                <button type="button" onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/manageresources'))} className="px-6 py-2 rounded-md border border-gray-400 bg-white text-gray-800 hover:bg-gray-100 transition cursor-pointer">Back</button>
                   <button type="submit" className="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-md font-semibold transition">Save Changes</button>
                 </div>
 
