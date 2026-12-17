@@ -17,6 +17,10 @@ function View_opening() {
   const [status, setStatus]                 = useState('');
   const [location, setLocation]             = useState('');
   const [description, setDescription]       = useState('');
+  const [openingDate, setOpeningDate]       = useState('');
+  const [numberOfPositions, setNumberOfPositions] = useState('');
+  const [startDate, setStartDate]           = useState('');
+  const [endDate, setEndDate]               = useState('');
   const [publicUrl, setPublicUrl] = useState('');
   const [copied, setCopied] = useState(false);
   const navigate = useNavigate();
@@ -39,6 +43,10 @@ const userRole = parseInt(localStorage.getItem("permissionid"));
         setStatus(res.data.status);
         setLocation(res.data.location);
         setDescription(res.data.description);
+        setOpeningDate(res.data.openingDate?.split('T')[0] || '');
+        setNumberOfPositions(res.data.numberOfPositions ?? '');
+        setStartDate(res.data.startDate?.split('T')[0] || '');
+        setEndDate(res.data.endDate?.split('T')[0] || '');
         setPublicUrl(res.data.publicUrl);
       });
   }, []);
@@ -70,19 +78,19 @@ const userRole = parseInt(localStorage.getItem("permissionid"));
     : [];
 
   return (
-    <div className="min-h-screen flex">
-      <aside className="w-64 bg-gradient-to-b from-blue-500 to-yellow-400 min-h-screen">
+    <div className="rt-shell rt-ui">
+      <aside className="rt-aside">
         <Sidebar />
       </aside>
 
       <div className="flex-1 flex flex-col">
-        <header className="border-b border-gray-300">
+        <header className="rt-header">
           <Header />
         </header>
 
-        <main className="flex-1 p-6 bg-white">
-          <div className="max-w-5xl mx-auto my-8 p-8 bg-white rounded-lg shadow-md">
-            <h2 className="text-xl font-bold p-6 text-gray-900 rounded-t bg-gradient-to-r from-blue-600 via-blue-400 to-yellow-400 mb-6 shadow">
+        <main className="rt-main">
+          <div className="rt-card">
+            <h2 className="rt-card-title">
               View Opening
             </h2>
 
@@ -130,6 +138,24 @@ const userRole = parseInt(localStorage.getItem("permissionid"));
                 */}
                 <div className="w-full md:w-[48%]">
                   <ReadField label="Location *" value={location} />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-4 justify-between">
+                <div className="w-full md:w-[48%]">
+                  <ReadField label="Opening Date *" value={openingDate} />
+                </div>
+                <div className="w-full md:w-[48%]">
+                  <ReadField label="Number of Positions *" value={numberOfPositions} />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-4 justify-between">
+                <div className="w-full md:w-[48%]">
+                  <ReadField label="Start Date *" value={startDate} />
+                </div>
+                <div className="w-full md:w-[48%]">
+                  <ReadField label="End Date *" value={endDate} />
                 </div>
               </div>
 
@@ -196,7 +222,7 @@ const userRole = parseInt(localStorage.getItem("permissionid"));
 
             <div className="flex gap-4 p-4 items-center justify-center mt-8">
               <button
-                onClick={() => navigate('/current_openings')}
+                onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/current_openings'))}
                 className="px-6 py-2 rounded-md border border-gray-400 bg-white text-gray-800 hover:bg-gray-100 transition cursor-pointer"
               >
                 Back

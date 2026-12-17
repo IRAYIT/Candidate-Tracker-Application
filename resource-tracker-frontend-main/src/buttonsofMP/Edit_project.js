@@ -655,20 +655,20 @@ function Edit_project() {
   const totalAssigned = roles.reduce((s, r) => s + r.selectedResourceIds.length, 0);
 
   return (
-    <div className="min-h-screen flex">
-      <aside className="w-64 bg-gradient-to-b from-blue-500 to-yellow-400 min-h-screen">
+    <div className="rt-shell rt-ui">
+      <aside className="rt-aside">
         <Sidebar />
       </aside>
 
       <div className="flex-1 flex flex-col">
-        <header className="border-b border-gray-300">
+        <header className="rt-header">
           <Header />
         </header>
 
-        <main className="flex-1 bg-white p-8">
-          <div className="max-w-5xl mx-auto my-8 p-8 bg-white rounded-lg shadow-md">
+        <main className="rt-main">
+          <div className="rt-card">
 
-            <h2 className="text-xl font-bold p-6 text-gray-900 rounded-t bg-gradient-to-r from-blue-600 via-blue-400 to-yellow-400 mb-6 shadow">
+            <h2 className="rt-card-title">
               Edit Project
             </h2>
 
@@ -801,7 +801,7 @@ function Edit_project() {
 
                 {/* Action Buttons */}
                 <div className="flex gap-4 p-4 items-center justify-center mt-4">
-                  <button type="button" onClick={() => navigate("/manageprojects")}
+                <button type="button" onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/manageprojects"))}
                     className="px-6 py-2 rounded-md border border-gray-400 bg-white text-gray-800 hover:bg-gray-100 transition cursor-pointer">
                     Back
                   </button>

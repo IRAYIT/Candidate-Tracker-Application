@@ -1,5 +1,8 @@
 const express = require('express');
+const helmet = require('helmet');
 const app = express();
+// CSP is left off for now: set one once you know every script/font/image host you use
+app.use(helmet({ contentSecurityPolicy: false }));
 const path = require('path');
 app.use(express.static(path.join(__dirname, 'build')));
 app.get('*', function (req, res) {

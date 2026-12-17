@@ -266,6 +266,10 @@ function Addopening() {
   const [location, setLocation]             = useState('');
   const [status, setStatus]                 = useState('');
   const [description, setDescription]       = useState('');
+  const [openingDate, setOpeningDate]       = useState('');
+  const [numberOfPositions, setNumberOfPositions] = useState('');
+  const [startDate, setStartDate]           = useState('');
+  const [endDate, setEndDate]               = useState('');
   const [creatorId]                         = useState(Number(localStorage.getItem("employeeid")));
   const [customTech, setCustomTech]         = useState('');
   const [errors, setErrors]                 = useState({});
@@ -290,6 +294,15 @@ function Addopening() {
     if (!skills?.trim())         newErrors.skills         = "Skills are required.";
     if (!location?.trim())       newErrors.location       = "Location is required.";
     if (!status?.trim())         newErrors.status         = "Status is required.";
+    if (!openingDate)            newErrors.openingDate    = "Opening date is required.";
+    if (!numberOfPositions?.toString().trim())
+                                 newErrors.numberOfPositions = "Number of positions is required.";
+    else if (!/^\d+$/.test(numberOfPositions.toString().trim()) || Number(numberOfPositions) < 1)
+                                 newErrors.numberOfPositions = "Enter a number of 1 or more.";
+    if (!startDate)              newErrors.startDate      = "Start date is required.";
+    if (!endDate)                newErrors.endDate        = "End date is required.";
+    else if (startDate && endDate < startDate)
+                                 newErrors.endDate        = "End date cannot be before start date.";
     return newErrors;
   };
 
@@ -301,6 +314,10 @@ function Addopening() {
     setLocation('');
     setStatus('');
     setDescription('');
+    setOpeningDate('');
+    setNumberOfPositions('');
+    setStartDate('');
+    setEndDate('');
     setCustomTech('');
     setErrors({});
     setFormResetKey(prev => prev + 1); // ✅ FIX: remount SkillTagInput with clean state
@@ -313,12 +330,10 @@ function Addopening() {
 
     setLoading(true);
 
-    const startDate = new Date();
-    const endDate   = new Date();
-    endDate.setFullYear(endDate.getFullYear() + 1);
-
     const payload = {
       name:           openingname,
+      openingDate,
+      numberOfPositions: Number(numberOfPositions),
       startDate,
       endDate,
       skill:          skills,
@@ -367,7 +382,7 @@ function Addopening() {
   };
 
   return (
-    <div className="min-h-screen flex">
+    <div className="rt-shell rt-ui">
 
       {showSharePopup && (
         <ShareUrlPopup
@@ -377,18 +392,18 @@ function Addopening() {
         />
       )}
 
-      <aside className="w-64 bg-gradient-to-b from-blue-500 to-yellow-400 min-h-screen">
+      <aside className="rt-aside">
         <Sidebar />
       </aside>
 
       <div className="flex-1 flex flex-col">
-        <header className="border-b border-gray-300">
+        <header className="rt-header">
           <Header />
         </header>
 
-        <main className="flex-1 bg-white p-8">
-          <div className="max-w-5xl mx-auto my-8 p-8 bg-white rounded-lg shadow-md">
-            <h2 className="text-xl font-bold p-6 text-gray-900 rounded-t bg-gradient-to-r from-blue-600 via-blue-400 to-yellow-400 mb-6 shadow">
+        <main className="rt-main">
+          <div className="rt-card">
+            <h2 className="rt-card-title">
               Add Opening
             </h2>
 
@@ -542,6 +557,48 @@ function Addopening() {
                   </div>
                 </div>
 
+                {/* Row 3b: Opening Date + Number of Positions */}
+                <div className="flex flex-wrap gap-4 justify-between">
+                  <div className="w-full md:w-[48%]">
+                    <label className="font-semibold mb-1 block">Opening Date <span className="text-pink-800">*</span></label>
+                    <input type="date" value={openingDate}
+                      onChange={(e) => { setOpeningDate(e.target.value); if (errors.openingDate) setErrors(prev => ({ ...prev, openingDate: '' })); }}
+                      className={`border-2 p-2 rounded w-full ${errors.openingDate ? 'border-red-500' : 'border-yellow-400'}`} />
+                    {errors.openingDate && <p className="text-red-600 text-sm mt-1">{errors.openingDate}</p>}
+                  </div>
+                  <div className="w-full md:w-[48%]">
+                    <label className="font-semibold mb-1 block">Number of Positions <span className="text-pink-800">*</span></label>
+                    <input type="text" inputMode="numeric" value={numberOfPositions} placeholder="Enter number of positions"
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === '' || /^\d+$/.test(val)) {
+                          setNumberOfPositions(val);
+                          if (errors.numberOfPositions) setErrors(prev => ({ ...prev, numberOfPositions: '' }));
+                        }
+                      }}
+                      className={`border-2 p-2 rounded w-full ${errors.numberOfPositions ? 'border-red-500' : 'border-yellow-400'}`} />
+                    {errors.numberOfPositions && <p className="text-red-600 text-sm mt-1">{errors.numberOfPositions}</p>}
+                  </div>
+                </div>
+
+                {/* Row 3c: Start Date + End Date */}
+                <div className="flex flex-wrap gap-4 justify-between">
+                  <div className="w-full md:w-[48%]">
+                    <label className="font-semibold mb-1 block">Start Date <span className="text-pink-800">*</span></label>
+                    <input type="date" value={startDate}
+                      onChange={(e) => { setStartDate(e.target.value); if (errors.startDate) setErrors(prev => ({ ...prev, startDate: '' })); }}
+                      className={`border-2 p-2 rounded w-full ${errors.startDate ? 'border-red-500' : 'border-yellow-400'}`} />
+                    {errors.startDate && <p className="text-red-600 text-sm mt-1">{errors.startDate}</p>}
+                  </div>
+                  <div className="w-full md:w-[48%]">
+                    <label className="font-semibold mb-1 block">End Date <span className="text-pink-800">*</span></label>
+                    <input type="date" value={endDate} min={startDate || undefined}
+                      onChange={(e) => { setEndDate(e.target.value); if (errors.endDate) setErrors(prev => ({ ...prev, endDate: '' })); }}
+                      className={`border-2 p-2 rounded w-full ${errors.endDate ? 'border-red-500' : 'border-yellow-400'}`} />
+                    {errors.endDate && <p className="text-red-600 text-sm mt-1">{errors.endDate}</p>}
+                  </div>
+                </div>
+
                 {/* Row 4: Skills */}
                 <div className="w-full">
                   <label className="font-semibold mb-1 block">Skills <span className="text-pink-800">*</span></label>
@@ -582,7 +639,7 @@ function Addopening() {
             )}
 
             <div className="flex gap-4 p-4 items-center justify-center mt-8">
-              <button onClick={() => navigate('/current_openings')}
+            <button onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/current_openings'))}
                 className="px-6 py-2 rounded-md border border-gray-400 bg-white text-gray-800 hover:bg-gray-100 transition cursor-pointer">
                 Back
               </button>

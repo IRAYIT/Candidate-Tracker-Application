@@ -13,10 +13,13 @@ import { OPENINGCOLUMNS } from "./column";
 import { GlobalFilter } from "./Globarfilter";
 import axios from "axios";
 import { ClipLoader } from "react-spinners";
+import useTick from "./useTick";
+import useQuietState from "./useQuietState";
+import Pagination from "./components/Pagination";
 
 function Current_openings() {
-  const [permissionid, setPermissionid] = useState("");
-  const [openings, setOpenings] = useState([]);
+  const [permissionid, setPermissionid] = useState(() => localStorage.getItem("permissionid") || "");
+  const [openings, setOpenings] = useQuietState([]);
   const [globalFilter, setGlobalFilter] = useState("");
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showRestoreModal, setShowRestoreModal] = useState(false);
@@ -24,31 +27,42 @@ function Current_openings() {
   const [loading, setLoading] = useState(false);
   const [showTrash, setShowTrash] = useState(false);
   const navigate = useNavigate();
+  const tick = useTick();
+
+  useEffect(() => {
+    if (tick > 0) getAllOpenings(undefined, true).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tick]);
 
   useEffect(() => {
     const temp_permissionid = localStorage.getItem("permissionid");
     setPermissionid(temp_permissionid);
     getAllOpenings(temp_permissionid);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     document.body.style.overflow = (showDeleteModal || showRestoreModal) ? "hidden" : "auto";
   }, [showDeleteModal, showRestoreModal]);
 
-  const getAllOpenings = async (pid = permissionid) => {
+  const getAllOpenings = async (pid = permissionid, silent = false) => {
     const url = pid === "1"
       ? `https://api.i-raysolutions.com/api/v1/openings/all`
       : `https://api.i-raysolutions.com/api/v1/openings`;
-    const res = await axios.get(url);
+    if (!silent) setLoading(true);
+    try {
+      const res = await axios.get(url);
 
-    // Sort: ACTIVE first, TERMINATED after
-    const sorted = [...res.data].sort((a, b) => {
-      if (a.status === "ACTIVE" && b.status !== "ACTIVE") return -1;
-      if (a.status !== "ACTIVE" && b.status === "ACTIVE") return 1;
-      return 0;
-    });
+      const sorted = [...res.data].sort((a, b) => {
+        if (a.status === "ACTIVE" && b.status !== "ACTIVE") return -1;
+        if (a.status !== "ACTIVE" && b.status === "ACTIVE") return 1;
+        return 0;
+      });
 
-    setOpenings(sorted);
+      setOpenings(sorted);
+    } finally {
+      if (!silent) setLoading(false);
+    }
   };
 
   // Toggle between the Active view (everything except TERMINATED) and the
@@ -110,19 +124,30 @@ function Current_openings() {
       globalFilter,
     },
     onGlobalFilterChange: setGlobalFilter,
+    autoResetPageIndex: false,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
   });
 
+  useEffect(() => {
+    table.setPageIndex(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [globalFilter, showTrash]);
+
+  useEffect(() => {
+    const last = Math.max(table.getPageCount() - 1, 0);
+    if (table.getState().pagination.pageIndex > last) table.setPageIndex(last);
+  }, [data, table]);
+
   return (
-    <div className="min-h-screen flex">
-      <aside className="w-64 bg-gradient-to-b from-blue-500 to-yellow-400 min-h-screen">
+    <div className="rt-shell rt-ui">
+      <aside className="rt-aside">
         <Sidebar />
       </aside>
 
       <div className="flex-1 flex flex-col">
-        <header className="border-b border-gray-300">
+        <header className="rt-header">
           <Header />
         </header>
 
@@ -134,8 +159,8 @@ function Current_openings() {
           </div>
         )}
 
-        <main className="flex-1 bg-white">
-          <div className="flex px-10 py-5 items-center">
+        <main className="rt-main">
+          <div className="rt-toolbar">
             <div className="flex-grow">
               <GlobalFilter filter={globalFilter} setFilter={setGlobalFilter} />
             </div>
@@ -170,12 +195,12 @@ function Current_openings() {
               <ClipLoader size={60} color="#FACC15" />
             </div>
           ) : (
-            <div className="mx-4 my-6 p-5 rounded-lg border border-gray-300 bg-white shadow h-[500px] flex flex-col">
+            <div className="rt-table-card rt-no-scroll">
               <div className="overflow-auto flex-grow">
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gradient-to-br from-blue-600 via-blue-400 to-yellow-400 text-white sticky top-0 z-10">
-                    {table.getHeaderGroups().map((headerGroup) => (
-                      <tr key={headerGroup.id}>
+                  {table.getHeaderGroups().map((headerGroup) => (
+                      <tr key={headerGroup.id} style={{ height: "3.57rem" }}>
                         {headerGroup.headers.map((header) => (
                           <th
                             key={header.id}
@@ -267,40 +292,16 @@ function Current_openings() {
                 </table>
               </div>
 
-              <div className="flex items-center justify-between px-6 py-4 border-t bg-gray-50">
-                <div>
-                  <select
-                    value={table.getState().pagination.pageSize}
-                    onChange={(e) => table.setPageSize(Number(e.target.value))}
-                    className="border border-gray-300 rounded px-3 py-1 text-sm"
-                  >
-                    {[5, 10, 20].map((size) => (
-                      <option key={size} value={size}>
-                        Show {size}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-x-2 flex items-center">
-                  <button
-                    onClick={() => table.previousPage()}
-                    disabled={!table.getCanPreviousPage()}
-                    className="px-3 py-1 border border-gray-700 bg-white text-sm rounded disabled:opacity-50 hover:bg-gray-100 cursor-pointer"
-                  >
-                    Previous
-                  </button>
-                  <button
-                    onClick={() => table.nextPage()}
-                    disabled={!table.getCanNextPage()}
-                    className="px-3 py-1 border border-gray-700 bg-white text-sm rounded disabled:opacity-50 hover:bg-gray-100 cursor-pointer"
-                  >
-                    Next
-                  </button>
-                  <span className="ml-2 text-sm text-gray-600">
-                    Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount()}
-                  </span>
-                </div>
-              </div>
+              <Pagination
+                pageIndex={table.getState().pagination.pageIndex}
+                pageCount={table.getPageCount()}
+                pageSize={table.getState().pagination.pageSize}
+                totalItems={table.getFilteredRowModel().rows.length}
+                onPageChange={(i) => table.setPageIndex(i)}
+                onPageSizeChange={(s) => table.setPageSize(s)}
+                pageSizeOptions={[10, 20, 50]}
+                itemLabel="opening"
+              />
             </div>
           )}
         </main>
@@ -308,7 +309,7 @@ function Current_openings() {
         {/* Delete Confirmation Modal */}
         {showDeleteModal && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50"
+            className="rt-overlay rt-ui"
             style={{ position: "fixed", top: 0, left: 0, width: "100%", height: "100%", overflow: "hidden" }}
           >
             <div className="bg-white rounded-lg shadow-lg text-center" style={{ width: "350px", padding: "24px" }}>
@@ -338,7 +339,7 @@ function Current_openings() {
         {/* Restore Confirmation Modal */}
         {showRestoreModal && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50"
+            className="rt-overlay rt-ui"
             style={{ position: "fixed", top: 0, left: 0, width: "100%", height: "100%", overflow: "hidden" }}
           >
             <div className="bg-white rounded-lg shadow-lg text-center" style={{ width: "350px", padding: "24px" }}>

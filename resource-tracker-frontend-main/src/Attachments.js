@@ -194,10 +194,10 @@ const Attachments = (props) => {
   );
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
+    <div className="rt-bg rt-ui min-h-screen p-6">
 
       {/* ── Main Card ── */}
-      <div className="bg-white rounded-lg shadow p-6 max-w-6xl mx-auto">
+      <div className="rt-card rt-card-wide">
         <div className="flex justify-between items-center mb-4">
           <h1 className="text-xl font-semibold text-gray-700">Attachments</h1>
           <button
@@ -208,7 +208,7 @@ const Attachments = (props) => {
           </button>
         </div>
 
-        <table className="w-full table-auto border border-gray-300 mb-4">
+        <table className="rt-plain-table w-full mb-4">
           <thead className="bg-blue-600 text-white">
             <tr>
               <th className="px-4 py-2 text-left">Filename</th>
@@ -249,7 +249,7 @@ const Attachments = (props) => {
         <div className="flex justify-end mt-6">
           <button
             className="bg-gray-700 hover:bg-gray-800 text-white px-4 py-2 rounded cursor-pointer"
-            onClick={() => navigate('/manageresources')}
+            onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/manageresources'))}
           >
             Back
           </button>

@@ -6,6 +6,8 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { GlobalFilter } from "./Globarfilter";
 import axios from "axios";
+import useTick from "./useTick";
+import useQuietState from "./useQuietState";
 import {
   useReactTable,
   getCoreRowModel,
@@ -20,20 +22,20 @@ function ManageProjects() {
   const [permissionid, setPermissionid] = useState(
     () => localStorage.getItem("permissionid") || ""
   );
-  const [projects, setProjects] = useState([]);
+  const [projects, setProjects] = useQuietState([]);
   const [globalFilter, setGlobalFilter] = useState("");
   const [loading, setLoading] = useState(false);
+  const tick = useTick();
   const navigate = useNavigate();
 
   useEffect(() => {
     const pid = localStorage.getItem("permissionid");
-    console.log("=== PERMISSION ID ===", pid);
     if (pid === "1" || pid === "2" || pid === "3") {
       fetchProjects();
     } else {
       fetchProjectByResource();
     }
-  }, []);
+  }, [tick]);
 
   useEffect(() => {
     document.body.style.overflow = showDeleteModal ? "hidden" : "auto";
@@ -42,11 +44,6 @@ function ManageProjects() {
   const fetchProjects = async () => {
     try {
       const res = await axios.get(`https://api.i-raysolutions.com/api/v1/projects/list`);
-      console.log("=== PROJECTS FETCHED ===", res.data);
-      if (res.data.length > 0) {
-        console.log("=== FIRST PROJECT OBJECT ===", res.data[0]);
-        console.log("=== ID FIELD ===", res.data[0].id);
-      }
       setProjects(res.data);
     } catch (error) {
       console.error("Failed to fetch projects", error);
@@ -59,7 +56,6 @@ function ManageProjects() {
       const res = await axios.get(
         `https://api.i-raysolutions.com/api/v1/projects/getProjectsByResourceId/${id}`
       );
-      console.log("=== RESOURCE PROJECTS FETCHED ===", res.data);
       setProjects(res.data);
     } catch (error) {
       console.error("Failed to fetch resource projects", error);
@@ -118,25 +114,35 @@ function ManageProjects() {
     columns,
     state: { globalFilter },
     onGlobalFilterChange: setGlobalFilter,
+    autoResetPageIndex: false,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
   });
 
+  useEffect(() => {
+    table.setPageIndex(0);
+  }, [globalFilter]);
+
+  useEffect(() => {
+    const last = Math.max(table.getPageCount() - 1, 0);
+    if (table.getState().pagination.pageIndex > last) table.setPageIndex(last);
+  }, [data, table]);
+
   return (
     <>
-      <div className="min-h-screen flex">
-        <aside className="w-64 flex-shrink-0 bg-gradient-to-b from-blue-500 to-yellow-400 min-h-screen">
+      <div className="rt-shell rt-ui">
+        <aside className="rt-aside">
           <Sidebar />
         </aside>
 
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="border-b border-gray-300">
+          <header className="rt-header">
             <Header />
           </header>
 
-          <main className="flex-1 bg-white">
-            <div className="flex px-10 py-5 items-center">
+          <main className="rt-main">
+            <div className="rt-toolbar">
               <div className="flex-grow">
                 <GlobalFilter filter={globalFilter} setFilter={setGlobalFilter} />
               </div>
@@ -155,7 +161,7 @@ function ManageProjects() {
                 <ClipLoader size={60} color="#FACC15" />
               </div>
             ) : (
-              <div className="mx-4 my-6 rounded-lg border border-gray-300 bg-white shadow flex flex-col" style={{ height: 500 }}>
+              <div className="rt-table-card" style={{ height: 500 }}>
 
                 <div className="overflow-auto flex-1">
                   <table className="w-full table-fixed border-collapse">
@@ -258,7 +264,7 @@ function ManageProjects() {
                 </div>
 
                 {/* Pagination */}
-                <div className="flex items-center justify-between px-6 py-4 border-t bg-gray-50 flex-shrink-0">
+                <div className="rt-pager">
                   <select
                     value={table.getState().pagination.pageSize}
                     onChange={(e) => table.setPageSize(Number(e.target.value))}

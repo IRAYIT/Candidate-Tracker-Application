@@ -83,17 +83,17 @@ function MyProfile() {
   const labelClass    = "font-semibold block text-gray-700 mb-1";
 
   return (
-    <div className="min-h-screen flex">
-      <aside className="w-64 bg-gradient-to-b from-blue-500 to-yellow-400 min-h-screen">
+    <div className="rt-shell rt-ui">
+      <aside className="rt-aside">
         <Sidebar />
       </aside>
       <div className="flex-1 flex flex-col">
-        <header className="border-b border-gray-300">
+        <header className="rt-header">
           <Header />
         </header>
-        <main className="flex-1 bg-white p-8">
-          <div className="max-w-5xl mx-auto my-8 p-8 bg-white rounded-lg shadow-md">
-            <h2 className="text-xl font-bold p-6 text-gray-900 rounded-t bg-gradient-to-r from-blue-600 via-blue-400 to-yellow-400 mb-6 shadow">
+        <main className="rt-main">
+          <div className="rt-card">
+            <h2 className="rt-card-title">
               My Profile
             </h2>
 
@@ -180,7 +180,7 @@ function MyProfile() {
 
             <div className="flex gap-4 p-4 items-center justify-center mt-8">
               <button
-                onClick={() => navigate("/manageresources")}
+                onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/manageresources"))}
                 className="border-2 rounded-2xl border-gray-900 px-4 py-2 cursor-pointer"
               >
                 Back

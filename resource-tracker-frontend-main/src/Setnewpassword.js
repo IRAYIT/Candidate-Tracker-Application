@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { LockClosedIcon, EyeIcon, EyeSlashIcon, ShieldCheckIcon } from "@heroicons/react/24/outline";
 import iray_icon from "../src/assets/images/iray-logo.jpg";
+import { apiError } from "./setupAuth";
 
 const DEFAULT_PASSWORD = "RESour$@!ce9";
 
@@ -52,9 +53,7 @@ function SetNewPassword() {
         }, 2000);
       })
       .catch((err) => {
-        setError(
-          err?.response?.data || "Failed to set password. Please try again."
-        );
+        setError(apiError(err, "Failed to set password. Please try again."));
         setLoading(false);
       });
   };
@@ -80,8 +79,8 @@ function SetNewPassword() {
   const strength = getStrength();
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-600 via-blue-400 to-yellow-400 p-1 sm:p-2 md:p-4">
-      <div className="bg-white rounded-2xl shadow-2xl flex flex-col md:flex-row w-full max-w-4xl overflow-hidden">
+    <div className="rt-auth rt-ui min-h-screen flex items-center justify-center p-1 sm:p-2 md:p-4">
+      <div className="rt-auth-card flex flex-col md:flex-row w-full max-w-4xl overflow-hidden">
 
         {/* Left Panel - Form */}
         <div className="md:w-1/2 w-full p-8 md:p-12">

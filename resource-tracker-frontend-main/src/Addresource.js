@@ -125,6 +125,59 @@ function ErrorPopup({ message, onClose }) {
     </Modal>
   );
 }
+// ─── WelcomePopup: confirms registration + whether the welcome email went out ─
+function WelcomePopup({ email, userId, sent, onClose }) {
+  const [ok, setOk] = useState(sent);
+  const [busy, setBusy] = useState(false);
+
+  const resend = () => {
+    setBusy(true);
+    axios
+      .post(`https://api.i-raysolutions.com/api/v1/resource/${userId}/welcome-email`)
+      .then((res) => setOk(!!res.data?.sent))
+      .catch(() => setOk(false))
+      .finally(() => setBusy(false));
+  };
+
+  return (
+    <Modal>
+      <div
+        style={{ animation: 'fadeInUp 0.2s ease' }}
+        className="bg-white rounded-2xl shadow-2xl w-[90%] max-w-sm text-center overflow-hidden"
+      >
+        <div className={`h-1.5 w-full bg-gradient-to-r ${ok ? 'from-green-400 to-green-600' : 'from-yellow-400 to-orange-500'}`} />
+        <div className="px-8 py-8">
+          <div className="flex justify-center mb-4">
+            <span style={{ fontSize: '2.5rem' }}>{ok ? '✅' : '⚠️'}</span>
+          </div>
+          <p className="text-gray-900 font-bold text-lg mb-3">
+            {ok ? 'User registered' : 'User added, email not sent'}
+          </p>
+          <p className="text-gray-500 text-sm leading-relaxed mb-6">
+            {ok
+              ? `A welcome email with the login details was sent to ${email}.`
+              : `The user was saved, but the welcome email to ${email} could not be sent. You can try again.`}
+          </p>
+          {!ok && (
+            <button
+              onClick={resend}
+              disabled={busy}
+              className="w-full py-3 mb-3 rounded-xl bg-yellow-400 hover:bg-yellow-500 text-black font-semibold text-sm transition disabled:opacity-60"
+            >
+              {busy ? 'Sending…' : 'Resend welcome email'}
+            </button>
+          )}
+          <button
+            onClick={onClose}
+            className="w-full py-3 rounded-xl bg-green-600 hover:bg-green-700 text-white font-semibold text-sm transition"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
 
 // ─── SkillTagInput Component ──────────────────────────────────────────────────
 // NOTE: Currently unused in the rendered form (Skills field is hidden), but kept
@@ -338,6 +391,7 @@ function Addresource() {
   const [duplicateEmail, setDuplicateEmail] = useState('');
   const [showErrorPopup, setShowErrorPopup] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [welcomePopup, setWelcomePopup] = useState(null);
 
   const navigate = useNavigate();
 
@@ -448,7 +502,7 @@ function Addresource() {
       name,
       startDate: startdate,
       endDate: enddate,
-      skill: null,
+      skill: skill || null,
       technology: finalTechnology,
       experience,
       assignedResourceIds: [],
@@ -483,7 +537,13 @@ function Addresource() {
     formData.append('payload', JSON.stringify(payload));
 
     axios.post('https://api.i-raysolutions.com/api/v1/resource/upload', formData)
-      .then(() => { navigate('/manageresources'); })
+    .then((res) => {
+      setWelcomePopup({
+        sent: res?.data?.welcomeEmailSent !== false,
+        userId: res?.data?.id,
+        email,
+      });
+    })
       .catch((err) => {
         const data = err.response?.data;
         const httpStatus = err.response?.status;
@@ -575,17 +635,17 @@ function Addresource() {
         }
       `}</style>
 
-      <div className="min-h-full flex">
-        <aside className="w-64 bg-gradient-to-b from-blue-500 to-yellow-400 min-h-screen">
+      <div className="rt-shell rt-ui">
+        <aside className="rt-aside">
           <Sidebar />
         </aside>
         <div className="flex-1 flex flex-col">
-          <header className="border-b border-gray-300">
+          <header className="rt-header">
             <Header />
           </header>
-          <main className="flex-1 bg-white p-8">
-            <div className="max-w-5xl mx-auto my-8 p-8 bg-white rounded-lg shadow-md">
-              <h2 className="text-xl font-bold p-6 text-gray-900 rounded-t bg-gradient-to-r from-blue-600 via-blue-400 to-yellow-400 mb-6 shadow">
+          <main className="rt-main">
+            <div className="rt-card">
+              <h2 className="rt-card-title">
                 Add User
               </h2>
 
@@ -796,6 +856,14 @@ function Addresource() {
                     </div>
                   </div>
 
+                  {/* Skills */}
+                  <div className="flex flex-wrap gap-4 justify-between">
+                    <div className="w-full">
+                      <label className="font-semibold mb-1 block">Skills</label>
+                      <SkillTagInput value={skill} onChange={setSkill} />
+                    </div>
+                  </div>
+
                   {/* Manager Mapping */}
                   {selectedRole === 'Manager' && (
                     <div className="mt-4">
@@ -839,8 +907,8 @@ function Addresource() {
 
                   {/* Buttons */}
                   <div className="flex gap-4 p-4 items-center justify-center mt-8">
-                    <button
-                      onClick={() => navigate('/manageresources')}
+                  <button
+                      onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/manageresources'))}
                       className="px-6 py-2 rounded-md border border-gray-400 bg-white text-gray-800 hover:bg-gray-100 transition cursor-pointer"
                     >
                       Back
@@ -872,6 +940,15 @@ function Addresource() {
         <ErrorPopup
           message={errorMessage}
           onClose={() => setShowErrorPopup(false)}
+        />
+      )}
+
+      {welcomePopup && (
+        <WelcomePopup
+          email={welcomePopup.email}
+          userId={welcomePopup.userId}
+          sent={welcomePopup.sent}
+          onClose={() => navigate('/manageresources')}
         />
       )}
     </>

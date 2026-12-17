@@ -1,0 +1,112 @@
+/* Dashboard insights: same palette and card style as the rest of the Dashboard. */
+.dbi { margin-top: 1.75rem; }
+.dbi-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.dbi-title { font-size: 1.25rem; font-weight: 700; color: #1e293b; }
+.dbi-sub { margin-top: 0.15rem; font-size: 0.8rem; color: #64748b; }
+.dbi-refresh {
+  display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer;
+  padding: 0.45rem 0.9rem; border: 0; border-radius: 0.65rem; background: #fff;
+  font-size: 0.82rem; font-weight: 600; color: #1e3a8a; box-shadow: inset 0 0 0 1.5px #c9d7f2;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+.dbi-refresh:hover { background: #eef3fd; transform: translateY(-1px); }
+
+.dbi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 1rem; align-items: start; }
+@media (min-width: 1100px) { .dbi-card--wide { grid-column: span 2; } .dbi-card--full { grid-column: 1 / -1; } }
+
+.dbi-card {
+  padding: 1.1rem 1.3rem 1.25rem; min-width: 0;
+  background: rgba(255, 255, 255, 0.93); border: 1px solid rgba(37, 99, 235, 0.1);
+  border-radius: 1.1rem; box-shadow: 0 24px 50px -34px rgba(30, 58, 138, 0.55);
+}
+.dbi-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.9rem; }
+.dbi-card-head h3 { font-size: 0.98rem; font-weight: 700; color: #1e3a8a; }
+.dbi-link {
+  display: inline-flex; align-items: center; gap: 0.3rem; flex: none; cursor: pointer;
+  font-size: 0.8rem; font-weight: 600; color: #2563eb; background: none; border: 0; border-radius: 0.4rem;
+  transition: color 0.2s ease, gap 0.25s ease;
+}
+.dbi-link:hover { color: #1e3a8a; gap: 0.5rem; }
+.dbi-refresh:focus-visible, .dbi-link:focus-visible, .dbi-error button:focus-visible, .dbi-row--link:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.45); outline-offset: 2px;
+}
+
+.dbi-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+.dbi-grow { flex: 1 1 auto; min-width: 0; }
+.dbi-empty { padding: 0.25rem 0; font-size: 0.85rem; color: #64748b; }
+.dbi-nowrap { white-space: nowrap; }
+.dbi-row-title { font-size: 0.88rem; font-weight: 600; color: #1f2937; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dbi-row-meta { font-size: 0.75rem; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dbi-row-num { font-size: 0.95rem; font-weight: 700; color: #1e3a8a; text-align: right; }
+.dbi-row-num small { font-size: 0.72rem; font-weight: 500; color: #64748b; }
+.dbi-row--link { cursor: pointer; border-radius: 0.6rem; }
+.dbi-row--link:hover { background: #f1f5fd; }
+.dbi-mini-title { margin: 0.9rem 0 0.35rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; color: #64748b; }
+
+/* meter rows: label | number, then a bar underneath */
+.dbi-meter-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.2rem 0.75rem; padding: 0.5rem 0; border-top: 1px solid #edf1fb; }
+.dbi-meter-row:first-child { border-top: 0; padding-top: 0; }
+.dbi-meter { grid-column: 1 / -1; display: block; height: 0.4rem; overflow: hidden; border-radius: 9999px; background: #eef2fb; }
+.dbi-meter i { display: block; height: 100%; min-width: 2px; border-radius: inherit; background: linear-gradient(90deg, #2563eb, #60a5fa); }
+.dbi-meter i.dbi-meter--good { background: linear-gradient(90deg, #16a34a, #4ade80); }
+.dbi-line { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.4rem 0; border-top: 1px solid #edf1fb; }
+.dbi-line:first-child { border-top: 0; }
+
+/* stat tiles */
+.dbi-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr)); gap: 0.6rem; margin-bottom: 0.6rem; }
+.dbi-stats--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dbi-stats--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dbi-stat { padding: 0.6rem 0.7rem; background: #f4f7fe; border-radius: 0.75rem; }
+.dbi-stat-num { display: block; font-size: 1.35rem; font-weight: 700; line-height: 1.15; color: #0f172a; }
+.dbi-stat-label { font-size: 0.72rem; color: #64748b; }
+.dbi-stat--good .dbi-stat-num { color: #15803d; }
+.dbi-stat--warn { background: #fffbea; }
+.dbi-stat--warn .dbi-stat-num { color: #92400e; }
+
+/* trend chart */
+.dbi-trend-top { display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
+.dbi-big { font-size: 1.9rem; font-weight: 700; line-height: 1; color: #0f172a; }
+.dbi-delta { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; font-weight: 600; }
+.dbi-delta--up { color: #15803d; } .dbi-delta--down { color: #b91c1c; } .dbi-delta--flat { color: #64748b; }
+.dbi-bars { display: flex; align-items: flex-end; gap: 3px; height: 6.5rem; padding-bottom: 1px; border-bottom: 1px solid #e2e8f0; }
+.dbi-bar { flex: 1 1 0; min-width: 2px; border-radius: 3px 3px 0 0; background: linear-gradient(180deg, #60a5fa, #2563eb); transform-origin: bottom; animation: dbiGrow 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.dbi-bar--zero { background: #dbe5f8; }
+.dbi-axis { display: flex; justify-content: space-between; margin-top: 0.3rem; font-size: 0.7rem; color: #64748b; }
+
+/* rows with avatar / dot / pill */
+.dbi-person { display: flex; align-items: center; gap: 0.7rem; padding: 0.55rem 0.4rem; border-top: 1px solid #edf1fb; }
+.dbi-person:first-child { border-top: 0; }
+.dbi-avatar {
+  display: flex; align-items: center; justify-content: center; flex: none; width: 2.1rem; height: 2.1rem; border-radius: 9999px;
+  font-size: 0.72rem; font-weight: 700; color: #1e3a8a;
+  background: radial-gradient(circle at 30% 30%, #ffffff, #fef9c3 60%, #facc15); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+}
+.dbi-event { display: flex; align-items: flex-start; gap: 0.7rem; padding: 0.5rem 0; border-top: 1px solid #edf1fb; }
+.dbi-event:first-child { border-top: 0; padding-top: 0; }
+.dbi-dot { flex: none; width: 0.7rem; height: 0.7rem; margin-top: 0.35rem; border-radius: 9999px; background: #3b82f6; }
+.dbi-dot--meeting { background: #a855f7; } .dbi-dot--interview { background: #f59e0b; } .dbi-dot--reminder { background: #f43f5e; }
+.dbi-action { display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0.6rem; font-size: 0.86rem; color: #1f2937; background: #fffbea; border: 1px solid #f4e3a1; border-radius: 0.8rem; margin-bottom: 0.4rem; }
+.dbi-action:hover { background: #fff6cf; }
+.dbi-action svg { flex: none; }
+.dbi-pill { flex: none; min-width: 2.1rem; padding: 0.1rem 0.5rem; text-align: center; font-weight: 700; color: #1e293b; background: #facc15; border-radius: 9999px; }
+.dbi-pill--warn { background: #fed7aa; }
+
+.dbi-chip { flex: none; padding: 0.15rem 0.6rem; border-radius: 9999px; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #475569; background: #f1f5f9; }
+.dbi-chip--applied { color: #1d4ed8; background: #dbeafe; }
+.dbi-chip--shortlisted { color: #854d0e; background: #fef9c3; }
+.dbi-chip--interview { color: #6d28d9; background: #ede9fe; }
+.dbi-chip--selected { color: #15803d; background: #dcfce7; }
+.dbi-chip--rejected { color: #b91c1c; background: #fee2e2; }
+
+/* loading + error */
+.dbi-skel-list { display: grid; gap: 0.7rem; }
+.dbi-skel { display: block; height: 2.2rem; border-radius: 0.5rem; background: linear-gradient(90deg, #eef2fb 25%, #f8faff 50%, #eef2fb 75%); background-size: 200% 100%; animation: dbiShimmer 1.3s linear infinite; }
+.dbi-error { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.7rem 0.9rem; font-size: 0.84rem; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; border-radius: 0.8rem; }
+.dbi-error button { cursor: pointer; padding: 0.25rem 0.75rem; font-size: 0.8rem; font-weight: 600; color: #92400e; background: #fff; border: 1.5px solid #f6d37a; border-radius: 0.5rem; }
+
+@keyframes dbiShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes dbiGrow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .dbi-bar, .dbi-skel { animation: none !important; }
+  .dbi-refresh, .dbi-link { transition-duration: 0.01ms !important; }
+}

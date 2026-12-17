@@ -55,6 +55,8 @@ const PHONE_LENGTH_RULES = {
 // Must start with a letter so a lone space/hyphen can't pass as a name.
 const NAME_REGEX = /^[A-Za-z][A-Za-z\s'-]*$/;
 
+const MAX_ADDITIONAL_DOCS = 5;
+
 const getInitialState = (country = 'IN') => {
   const locale = LOCALE_CONFIG[country] || LOCALE_CONFIG.IN;
   return {
@@ -62,7 +64,7 @@ const getInitialState = (country = 'IN') => {
     location: '', experience: '', currentSalary: '', expectedSalary: '',
     skills: '',
     noticePeriod: '', visaStatus: '',
-    applicationStatus: 'APPLIED', employmentType: '', source: '',
+    applicationStatus: 'APPLIED', employmentType: '', source: '', referralEmployeeId: '',
     phoneDialCode:          locale.defaultDialCode,
     expectedSalaryCurrency: locale.defaultCurrency,
     currentSalaryCurrency:  locale.defaultCurrency,
@@ -163,7 +165,7 @@ function validateField(name, value, form) {
       return '';
     }
     case 'currentSalary': {
-      if (!value) return ''; // optional field
+      if (!value) return 'Current salary is required.';
       if (!/^\d+(\.\d{1,2})?$/.test(value)) return 'Enter a valid numeric amount.';
       return '';
     }
@@ -187,13 +189,42 @@ function validateField(name, value, form) {
       if (num > 365) return 'Notice period seems too long (max 365 days).';
       return '';
     }
+    case 'referralEmployeeId': {
+      if (form.source !== 'Referral') return '';
+      const v = (value || '').trim();
+      if (!v) return 'Employee ID is required for referrals.';
+      if (!/^[A-Za-z0-9][A-Za-z0-9._/-]{0,29}$/.test(v)) return 'Enter a valid Employee ID (letters, numbers, - . _ /).';
+      return '';
+    }
+    case 'visaStatus': {
+      if (!value) return 'Visa / work authorization is required.';
+      return '';
+    }
+    case 'employmentType': {
+      if (!value) return 'Employment type is required.';
+      return '';
+    }
+    case 'source': {
+      if (!value) return 'Please select how you heard about us.';
+      return '';
+    }
+    case 'skills': {
+      if (!value || !value.trim()) return 'Please add at least one skill.';
+      return '';
+    }
+    case 'languagesKnownField': {
+      let list = [];
+      try { list = JSON.parse(value) || []; } catch {}
+      if (list.length === 0) return 'Please add at least one language.';
+      return '';
+    }
     default:
       return '';
   }
 }
 
 // ── LanguageInput ─────────────────────────────────────────────────────────────
-function LanguageInput({ value, onChange, error }) {
+export function LanguageInput({ value, onChange, error }) {
   const [entries, setEntries] = useState(() => {
     try { return JSON.parse(value) || []; } catch { return []; }
   });
@@ -382,7 +413,7 @@ function LanguageInput({ value, onChange, error }) {
 }
 
 // ── SkillTagInput ─────────────────────────────────────────────────────────────
-function SkillTagInput({ value, onChange, error }) {
+export function SkillTagInput({ value, onChange, error }) {
   const [inputValue, setInputValue]             = useState('');
   const [showDropdown, setShowDropdown]         = useState(false);
   const [selectedSkills, setSelectedSkills]     = useState([]);
@@ -569,7 +600,7 @@ function ApplicationForm({ publicUrlKey, country = 'IN' }) {
   const [form, setForm]                     = useState(() => getInitialState(country));
   const [resume, setResume]                 = useState(null);
   const [coverLetter, setCoverLetter]       = useState(null);
-  const [additionalDocs, setAdditionalDocs] = useState(null);
+  const [additionalDocs, setAdditionalDocs] = useState([]);
   const [languagesKnown, setLanguagesKnown] = useState('[]');
   const [errors, setErrors]                 = useState({});
   const [submitting, setSubmitting]         = useState(false);
@@ -607,6 +638,10 @@ function ApplicationForm({ publicUrlKey, country = 'IN' }) {
     }
 
     const updatedForm = { ...form, [name]: nextValue };
+    if (name === 'source' && nextValue !== 'Referral') {
+      updatedForm.referralEmployeeId = '';
+      setErrors((prev) => ({ ...prev, referralEmployeeId: '' }));
+    }
     setForm(updatedForm);
 
     // Real-time feedback: once a field has been touched, keep its error
@@ -646,7 +681,6 @@ function ApplicationForm({ publicUrlKey, country = 'IN' }) {
       if (retainCvForFuture === null) setShowRetainPopup(true);
     }
     if (type === 'coverLetter')    setCoverLetter(file);
-    if (type === 'additionalDocs') setAdditionalDocs(file);
 
     setErrors((prev) => ({ ...prev, [type]: '' }));
   }
@@ -654,15 +688,59 @@ function ApplicationForm({ publicUrlKey, country = 'IN' }) {
   function validate() {
     const fieldsToCheck = [
       'firstName', 'lastName', 'email', 'phone', 'location',
-      'currentSalary', 'expectedSalary', 'experience', 'noticePeriod',
+      'currentSalary', 'expectedSalary', 'experience', 'noticePeriod', 'referralEmployeeId',
+      'visaStatus', 'employmentType', 'source', 'skills',
     ];
     const e = {};
     fieldsToCheck.forEach((field) => {
       const message = validateField(field, form[field], form);
       if (message) e[field] = message;
     });
+    const languagesMessage = validateField('languagesKnownField', languagesKnown, form);
+    if (languagesMessage) e.languagesKnownField = languagesMessage;
     if (!resume) e.resume = 'Please upload your resume.';
     return e;
+  }
+
+  function handleAdditionalFilesChange(e) {
+    const picked = Array.from(e.target.files || []);
+    e.target.value = ''; // lets the same file be picked again after it was removed
+    if (picked.length === 0) return;
+
+    const allowed = [
+      'application/pdf',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    ];
+
+    const next = [...additionalDocs];
+    let message = '';
+
+    for (const file of picked) {
+      if (next.length >= MAX_ADDITIONAL_DOCS) {
+        message = `You can upload a maximum of ${MAX_ADDITIONAL_DOCS} additional documents.`;
+        break;
+      }
+      if (!allowed.includes(file.type)) {
+        message = 'Only PDF, DOC, or DOCX files allowed.';
+        continue;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        message = `"${file.name}" is larger than 5 MB.`;
+        continue;
+      }
+      // skip the same file picked twice
+      if (next.some((f) => f.name === file.name && f.size === file.size)) continue;
+      next.push(file);
+    }
+
+    setAdditionalDocs(next);
+    setErrors((prev) => ({ ...prev, additionalDocs: message }));
+  }
+
+  function removeAdditionalDoc(index) {
+    setAdditionalDocs((prev) => prev.filter((_, i) => i !== index));
+    setErrors((prev) => ({ ...prev, additionalDocs: '' }));
   }
 
   async function handleSubmit(e) {
@@ -704,13 +782,14 @@ function ApplicationForm({ publicUrlKey, country = 'IN' }) {
                                 ? (form.sourceOther || 'Other')
                                 : form.source,
       retainCvForFuture:      retainCvForFuture === true,
+      referralEmployeeId:     form.source === 'Referral' ? form.referralEmployeeId.trim() : null,
     });
 
     const formData = new FormData();
     formData.append('payload', payload);
     formData.append('cv', resume);
     if (coverLetter)    formData.append('coverLetter', coverLetter);
-    if (additionalDocs) formData.append('additionalDocuments', additionalDocs);
+    additionalDocs.forEach((file) => formData.append('additionalDocuments', file));
 
     try {
       setSubmitting(true);
@@ -801,8 +880,8 @@ function ApplicationForm({ publicUrlKey, country = 'IN' }) {
             onChange={handleChange} onBlur={handleBlur} placeholder={locale.locationPlaceholder} />
         </Field>
 
-        <Field label="Visa / Work Authorization" error={errors.visaStatus}>
-          <select className="af-input" name="visaStatus" value={form.visaStatus} onChange={handleChange}>
+        <Field label="Visa / Work Authorization" required error={errors.visaStatus}>
+          <select className={`af-input ${errors.visaStatus ? 'af-input--error' : ''}`} name="visaStatus" value={form.visaStatus} onChange={handleChange} onBlur={handleBlur}>
             <option value="">Select visa status</option>
             {['Citizen', 'Permanent Resident', 'H1B', 'L1', 'OPT / CPT', 'Other'].map(v =>
               <option key={v} value={v}>{v}</option>)}
@@ -820,8 +899,9 @@ function ApplicationForm({ publicUrlKey, country = 'IN' }) {
       <div className="af-section-title">Professional Details</div>
       <div className="af-grid">
 
-        <Field label="Current Salary" error={errors.currentSalary} hint="Optional">
-          <div style={{ display: 'flex', border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden' }}>
+      <Field label="Current Salary" required error={errors.currentSalary}>
+        <div style={{ display: 'flex', border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden' }}
+          className={errors.currentSalary ? 'af-input--error' : ''}>
             <select name="currentSalaryCurrency" value={form.currentSalaryCurrency} onChange={handleChange}
               style={{ border: 'none', outline: 'none', background: '#f8fafc', padding: '0 10px',
                        borderRight: '1px solid #e2e8f0', fontSize: '0.9rem', cursor: 'pointer' }}>
@@ -863,16 +943,16 @@ function ApplicationForm({ publicUrlKey, country = 'IN' }) {
             placeholder={locale.noticePlaceholder} min="0" max="365" />
         </Field>
 
-        <Field label="Employment Type" error={errors.employmentType}>
-          <select className="af-input" name="employmentType" value={form.employmentType} onChange={handleChange}>
+        <Field label="Employment Type" required error={errors.employmentType}>
+          <select className={`af-input ${errors.employmentType ? 'af-input--error' : ''}`} name="employmentType" value={form.employmentType} onChange={handleChange} onBlur={handleBlur}>
             <option value="">Select type</option>
             {['Full-Time', 'Part-Time', 'Freelancing', 'Consultant', 'Internship'].map(t =>
               <option key={t} value={t}>{t}</option>)}
           </select>
         </Field>
 
-        <Field label="How did you hear about us?" error={errors.source}>
-          <select className="af-input" name="source" value={form.source} onChange={handleChange}>
+        <Field label="How did you hear about us?" required error={errors.source}>
+          <select className={`af-input ${errors.source ? 'af-input--error' : ''}`} name="source" value={form.source} onChange={handleChange} onBlur={handleBlur}>
             <option value="">Select source</option>
             {['LinkedIn', 'Naukri', 'Indeed', 'Company Website', 'Referral', 'Other'].map(s =>
               <option key={s} value={s}>{s}</option>)}
@@ -882,9 +962,23 @@ function ApplicationForm({ publicUrlKey, country = 'IN' }) {
               type="text" name="sourceOther" value={form.sourceOther || ''}
               onChange={handleChange} placeholder="Please specify how you heard about us" />
           )}
+          {form.source === 'Referral' && (
+            <>
+              <label className="af-label" style={{ marginTop: '10px' }}>
+                Employee ID<span style={{ color: '#4f8ef7' }}> *</span>
+              </label>
+              <input className={`af-input ${errors.referralEmployeeId ? 'af-input--error' : ''}`}
+                type="text" name="referralEmployeeId" value={form.referralEmployeeId || ''}
+                maxLength={30} onChange={handleChange} onBlur={handleBlur}
+                placeholder="Employee ID of the person who referred you" />
+              {errors.referralEmployeeId && (
+                <span className="af-error-msg">● {errors.referralEmployeeId}</span>
+              )}
+            </>
+          )}
         </Field>
 
-        <Field label="Skills" error={errors.skills} hint="Search and select your skills">
+        <Field label="Skills" required error={errors.skills} hint="Search and select your skills">
           <SkillTagInput
             value={form.skills}
             onChange={(val) => {
@@ -895,7 +989,7 @@ function ApplicationForm({ publicUrlKey, country = 'IN' }) {
           />
         </Field>
 
-        <Field label="Languages Known" error={errors.languagesKnownField} hint="Add a language, then select proficiency">
+        <Field label="Languages Known" required error={errors.languagesKnownField} hint="Add a language, then select proficiency">
           <LanguageInput
             value={languagesKnown}
             onChange={(val) => {
@@ -933,15 +1027,33 @@ function ApplicationForm({ publicUrlKey, country = 'IN' }) {
         </label>
       </Field>
 
-      <Field label="Additional Documents" error={errors.additionalDocs} hint="Optional · PDF, DOC or DOCX · Max 5MB">
-        <label className={`af-file-label ${additionalDocs ? 'af-file-label--has-file' : ''} ${errors.additionalDocs ? 'af-file-label--error' : ''}`}>
-          <span style={{fontSize:'1.4rem'}}>{additionalDocs ? '📄' : '📎'}</span>
-          <div style={{flex:1}}>
-            <span className="af-file-text">{additionalDocs ? additionalDocs.name : 'Click to upload Additional Documents (optional)'}</span>
-            {additionalDocs && <span style={{display:'block', fontSize:'0.72rem', color:'#38e8c5'}}>{(additionalDocs.size/1024).toFixed(0)} KB</span>}
-          </div>
-          <input type="file" accept=".pdf,.doc,.docx" onChange={(e) => handleFileChange(e, 'additionalDocs')} style={{display:'none'}} />
-        </label>
+      <Field label="Additional Documents" error={errors.additionalDocs} hint={`Optional · PDF, DOC or DOCX · Max 5MB each · ${additionalDocs.length}/${MAX_ADDITIONAL_DOCS} files added`}>
+        {Array.from({ length: MAX_ADDITIONAL_DOCS }).map((_, index) => {
+          const file = additionalDocs[index];
+          return file ? (
+            <div key={`file-${index}-${file.name}-${file.size}`}
+                 className="af-file-label af-file-label--has-file"
+                 style={{ cursor: 'default', padding: '10px 16px', marginBottom: '8px' }}>
+              <span style={{fontSize:'1.4rem'}}>📄</span>
+              <div style={{flex:1, minWidth:0}}>
+                <span className="af-file-text">{file.name}</span>
+                <span style={{display:'block', fontSize:'0.72rem', color:'#38e8c5'}}>{(file.size/1024).toFixed(0)} KB</span>
+              </div>
+              <button type="button" onClick={() => removeAdditionalDoc(index)} title="Remove file"
+                style={{ background:'none', border:'none', cursor:'pointer', color:'#94a3b8',
+                         fontSize:'1.2rem', lineHeight:1, padding:'0 4px', flexShrink:0 }}>×</button>
+            </div>
+          ) : (
+            <label key={`empty-${index}`} className="af-file-label"
+                   style={{ padding: '10px 16px', marginBottom: '8px' }}>
+              <span style={{fontSize:'1.4rem'}}>📎</span>
+              <div style={{flex:1}}>
+                <span className="af-file-text">Click to upload file {index + 1} (optional)</span>
+              </div>
+              <input type="file" multiple accept=".pdf,.doc,.docx" onChange={handleAdditionalFilesChange} style={{display:'none'}} />
+            </label>
+          );
+        })}
       </Field>
 
       {serverError && <div className="af-server-error">⚠ {serverError}</div>}
@@ -1034,7 +1146,7 @@ function ApplicationForm({ publicUrlKey, country = 'IN' }) {
 }
 
 // ── Field ─────────────────────────────────────────────────────────────────────
-function Field({ label, required, error, hint, children }) {
+export function Field({ label, required, error, hint, children }) {
   return (
     <div className={`af-field ${error ? 'af-field--error' : ''}`}>
       <label className="af-label">

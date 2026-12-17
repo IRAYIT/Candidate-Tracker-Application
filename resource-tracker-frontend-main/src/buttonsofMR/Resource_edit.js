@@ -539,7 +539,7 @@ function Resource_edit() {
       linkedin: "",
       startDate: startdate,
       endDate: enddate,
-      skill: null,
+      skill: skill || null,
       technology: finalTechnology,
       experience,
       employmentType: employmenttype,
@@ -565,17 +565,17 @@ function Resource_edit() {
   };
 
   return (
-    <div className="min-h-screen flex">
-      <aside className="w-64 bg-gradient-to-b from-blue-500 to-yellow-400 min-h-screen">
+    <div className="rt-shell rt-ui">
+      <aside className="rt-aside">
         <Sidebar />
       </aside>
       <div className="flex-1 flex flex-col">
-        <header className="border-b border-gray-300">
+        <header className="rt-header">
           <Header />
         </header>
-        <main className="flex-1 bg-white p-8">
-          <div className="max-w-5xl mx-auto my-8 p-8 bg-white rounded-lg shadow-md">
-            <h2 className="text-xl font-bold p-6 text-gray-900 rounded-t bg-gradient-to-r from-blue-600 via-blue-400 to-yellow-400 mb-6 shadow">
+        <main className="rt-main">
+          <div className="rt-card">
+            <h2 className="rt-card-title">
               Edit User Details
             </h2>
             {loading ? (
@@ -693,6 +693,14 @@ function Resource_edit() {
                   </div>
                 </div>
 
+                {/* Skills */}
+                <div className="flex flex-wrap gap-4 justify-between">
+                  <div className="w-full">
+                    <label className="font-semibold mb-1 block">Skills</label>
+                    <SkillTagInput value={skill} onChange={setSkill} />
+                  </div>
+                </div>
+
                 {/* Assigned Employees — Manager only, hidden for role 4 */}
                 {selectedRole === 'Manager' && loggedInRole !== 4 && (
                   <div>
@@ -716,7 +724,7 @@ function Resource_edit() {
 
                 {/* Buttons */}
                 <div className="flex gap-4 justify-center mt-8">
-                  <button onClick={() => navigate('/manageresources')} type="button" className="px-6 py-2 rounded-md border border-gray-400 bg-white text-gray-800 hover:bg-gray-100 transition cursor-pointer">Back</button>
+                <button onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/manageresources'))} type="button" className="px-6 py-2 rounded-md border border-gray-400 bg-white text-gray-800 hover:bg-gray-100 transition cursor-pointer">Back</button>
                   <button type="submit" className="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-md font-semibold transition">Save Changes</button>
                 </div>
 
