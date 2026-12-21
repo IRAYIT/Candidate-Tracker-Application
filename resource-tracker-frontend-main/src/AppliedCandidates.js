@@ -7,7 +7,7 @@ import { highlightMatch } from "./column";
 import Pagination from "./components/Pagination";
 import useQuietState from "./useQuietState";
 
-const BASE_URL = "https://api.i-raysolutions.com/api/public/apply";
+const BASE_URL = "https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/public/apply";
 const STATUS_OPTIONS = ["APPLIED", "SHORTLISTED", "REJECTED", "INTERVIEW","SELECTED"];
 
 // Sort candidates alphabetically by first name
@@ -125,7 +125,7 @@ const [filterSource, setFilterSource] = useState(localStorage.getItem("filter_so
         const res = await fetch(
           isReferralFilter
             ? `${BASE_URL}/referrals/byOpening/${openingId}`
-            : `https://api.i-raysolutions.com/api/public/apply/byOpening/${openingId}`
+            : `https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/public/apply/byOpening/${openingId}`
         );
         if (!res.ok) throw new Error("Failed to fetch candidates");
         const data = await res.json();

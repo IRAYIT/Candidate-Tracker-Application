@@ -9,7 +9,7 @@ import Pagination from "./components/Pagination";
 import useTick from "./useTick";
 import { apiError } from "./setupAuth";
 
-const API = process.env.REACT_APP_API_URL || "https://api.i-raysolutions.com";
+const API = process.env.REACT_APP_API_URL || "https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net";
 const PAGE_SIZE = 25;
 
 // Plain-language names so nobody has to decode technical terms.

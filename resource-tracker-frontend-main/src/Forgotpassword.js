@@ -62,7 +62,7 @@ function Forgotpassword() {
 
     setLoading(true);
     axios
-    .post("https://api.i-raysolutions.com/api/v1/user/sendOtp", { email })
+    .post("https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/user/sendOtp", { email })
     .then((res) => {
       if (res.data === "OTP sent to your email") {
           setStep(2);
@@ -86,7 +86,7 @@ function Forgotpassword() {
 
     setLoading(true);
     axios
-    .post("https://api.i-raysolutions.com/api/v1/user/verifyOtp", { email, otp })
+    .post("https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/user/verifyOtp", { email, otp })
     .then((res) => {
       if (res.data && res.data.resetToken) {
         setResetToken(res.data.resetToken);
@@ -111,7 +111,7 @@ function Forgotpassword() {
 
     setLoading(true);
     axios
-    .post("https://api.i-raysolutions.com/api/v1/user/forgotPassword", {
+    .post("https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/user/forgotPassword", {
       email,
       password: newPassword,
       resetToken,
@@ -137,7 +137,7 @@ function Forgotpassword() {
     setError("");
     setLoading(true);
     axios
-    .post("https://api.i-raysolutions.com/api/v1/user/sendOtp", { email })
+    .post("https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/user/sendOtp", { email })
     .then(() => { setResendTimer(60); setLoading(false); })
     .catch((err) => { setError(apiError(err, "Failed to resend OTP.")); setLoading(false); });
   };

@@ -8,7 +8,7 @@ import { ArrowRightIcon, ExclamationTriangleIcon } from "@heroicons/react/24/out
 
 // One call (GET /api/v1/dashboard/opening/{id}) returns the whole summary
 // for a single job opening. Staff only.
-const API = "https://api.i-raysolutions.com";
+const API = "https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net";
 
 const STAGES = [
   { key: "APPLIED", label: "Applied", color: "#93c5fd" },

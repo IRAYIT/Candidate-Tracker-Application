@@ -7,7 +7,7 @@ import Sidebar from "./Sidebar";
 import Pagination from "./components/Pagination";
 import { highlightMatch } from "./column";
 
-const BASE_URL = "https://api.i-raysolutions.com/api/v1/vendor";
+const BASE_URL = "https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/vendor";
 
 // one-click phrases for the Send review popup
 const REVIEW_PHRASES = [

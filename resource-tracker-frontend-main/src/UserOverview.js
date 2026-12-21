@@ -7,7 +7,7 @@ import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 
 // GET /api/v1/dashboard/user/{id}?from=YYYY-MM-DD&to=YYYY-MM-DD
 // (no from/to = all time). One call returns the whole user report.
-const API = "https://api.i-raysolutions.com";
+const API = "https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net";
 
 const MODES = [
   { key: "weekly", label: "Weekly" },

@@ -41,7 +41,7 @@ function SetNewPassword() {
 
     setLoading(true);
     axios
-      .post("https://api.i-raysolutions.com/api/v1/user/setNewPassword", {
+      .post("https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/user/setNewPassword", {
         email: email,
         newPassword: newPassword,
       })

@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { setToken, clearSession, apiError } from "./setupAuth";
 
-const API = "https://api.i-raysolutions.com/api/v1/user";
+const API = "https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/user";
 
 function VerifyEmail() {
   const [otp, setOtp] = useState("");

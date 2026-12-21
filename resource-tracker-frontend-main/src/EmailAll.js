@@ -27,7 +27,7 @@ function EmailAll() {
       };
       setSending(true);
       axios
-        .post("https://api.i-raysolutions.com/api/v1/resource/sendEmail", payload)
+        .post("https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/resource/sendEmail", payload)
         .then(() => {
           setSending(false);
           navigate('/manageresources');

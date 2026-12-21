@@ -5,7 +5,7 @@ import Header from "./Header";
 import Sidebar from "./Sidebar";
 import { apiError } from "./setupAuth";
 
-const API = process.env.REACT_APP_API_URL || "https://api.i-raysolutions.com";
+const API = process.env.REACT_APP_API_URL || "https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net";
 
 const TYPES = [
   { value: "EVENT", label: "Event", chip: "bg-blue-100 text-blue-800", dot: "bg-blue-500" },

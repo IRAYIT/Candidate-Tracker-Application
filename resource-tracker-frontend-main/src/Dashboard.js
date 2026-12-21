@@ -18,7 +18,7 @@ import {
 // One role-aware call (GET /api/v1/dashboard/summary) returns only the
 // numbers this page shows, instead of downloading every candidate, user
 // and opening and counting them in the browser.
-const API = "https://api.i-raysolutions.com";
+const API = "https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net";
 
 // Pipeline stages, in the order a candidate moves through them.
 const STAGES = [
