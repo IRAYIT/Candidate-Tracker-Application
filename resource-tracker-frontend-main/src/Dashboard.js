@@ -207,7 +207,7 @@ function ReferralsCard({ referrals, onOpen }) {
 function ActivityCard({ items, onOpen }) {
   if (!items) return null;
   return (
-    <Card id="di-act" title="Recent activity" sub="Admin only" onMore={onOpen} moreLabel="Activity log">
+    <Card id="di-act" title="Recent activity" onMore={onOpen} moreLabel="Activity log">
       {items.length === 0 ? <p className="db-empty">No activity yet.</p> : (
         <ul className="di-list">
           {items.map((a, i) => <Row key={i} wrap title={a.description || "Activity"} meta={ago(a.createdAt)} />)}
