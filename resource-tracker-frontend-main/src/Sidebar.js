@@ -46,6 +46,7 @@ const PERMISSIONS = {
       path: '/vendors',
       matchPaths: ['/vendors'],
     },
+    { title: 'INTERNS', path: '/interns', matchPaths: ['/interns'] },
     {
       title: 'ACTIVITY',
       path: '/activity',
@@ -79,6 +80,7 @@ const PERMISSIONS = {
       path: '/employee-referrals',
       matchPaths: ['/employee-referrals'],
     },
+    { title: 'INTERNS', path: '/interns', matchPaths: ['/interns'] },
     {
       title: 'VENDORS',
       path: '/vendors',

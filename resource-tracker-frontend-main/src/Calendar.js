@@ -4,6 +4,11 @@ import { ClipLoader } from "react-spinners";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
 import { apiError } from "./setupAuth";
+import QuickEventPopup from "./components/QuickEventPopup";
+import DayView from "./components/DayView";
+import SendInvitesDialog from "./components/SendInvitesDialog";
+import GuestInput from "./components/GuestInput";
+import AttachmentInput from "./components/AttachmentInput";
 
 const API = process.env.REACT_APP_API_URL || "https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net";
 
@@ -90,7 +95,7 @@ function blankForm(date) {
   return {
     id: null, title: "", eventType: "EVENT", allDay: false,
     startDate: d, startTime: "09:00", endDate: d, endTime: "10:00",
-    location: "", notes: "",
+    location: "", notes: "", guests: [], savedGuests: [], attachments: [],
   };
 }
 
@@ -99,8 +104,111 @@ function formFromEvent(e) {
     id: e.id, title: e.title, eventType: e.eventType, allDay: e.allDay,
     startDate: dayKey(e.start), startTime: timeKey(e.start),
     endDate: dayKey(e.end), endTime: timeKey(e.end),
-    location: e.location || "", notes: e.notes || "",
+    location: e.location || "", notes: e.notes || "", guests: e.guests || [], savedGuests: e.guests || [], attachments: e.attachments || [],
   };
+}
+
+// Read-only card shown when an event is opened
+function EventDetails({ form, onEdit, onDelete, onClose, saving, error }) {
+  const [copied, setCopied] = useState(false);
+  const t = typeOf(form.eventType);
+  const link = /^https?:\/\/\S+$/i.test(form.location.trim()) ? form.location.trim() : "";
+  const meet = link.startsWith("https://meet.google.com/");
+  const action = (label, text, run, color = "text-gray-700") => (
+    <span role="button" tabIndex={0} aria-label={label} onClick={run}
+      className={`rounded-md px-3 py-1.5 text-sm font-medium hover:bg-gray-100 cursor-pointer ${color}`}
+      onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); run(); } }}>{text}</span>
+  );
+  const row = (label, children) => (
+    <div className="flex gap-3">
+      <span className="w-20 shrink-0 text-sm font-medium text-gray-500">{label}</span>
+      <div className="min-w-0 flex-1 text-sm text-gray-800">{children}</div>
+    </div>
+  );
+  const host = localStorage.getItem("userEmail") || "";
+  const people = [...(host ? [host] : []), ...form.guests.filter((g) => g.toLowerCase() !== host.toLowerCase())];
+  const [fileError, setFileError] = useState("");
+  const download = async (file) => {
+    setFileError("");
+    try {
+      const { data } = await axios.get(`${API}/api/v1/calendar/events/${form.id}/attachments/${file.id}`, { responseType: "blob" });
+      const url = URL.createObjectURL(data);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = file.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      setFileError(apiError(err, "Could not download the file."));
+    }
+  };
+  const copy = () => navigator.clipboard?.writeText(link).then(() => setCopied(true)).catch(() => {});
+
+  return (
+    <div>
+      <div className="border-b border-gray-200 px-6 py-4">
+        <h2 className="text-lg font-semibold text-gray-900 break-words">{form.title}</h2>
+        <p className="mt-1 text-sm text-gray-600">{rangeText(form)}</p>
+        <span className={`mt-2 inline-block rounded px-2 py-0.5 text-xs font-medium ${t.chip}`}>{t.label}</span>
+      </div>
+
+      <div className="space-y-4 px-6 py-4">
+        {link && row("Meeting", (
+          <>
+            <a href={link} target="_blank" rel="noopener noreferrer"
+              className="inline-block rounded-full bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700"
+              style={{ color: "#fff" }}>
+              {meet ? "Join with Google Meet" : "Open meeting link"}
+            </a>
+            <p className="mt-1 break-all text-xs text-gray-500">{link.replace(/^https?:\/\//, "")}</p>
+            <span role="button" tabIndex={0} onClick={copy} onKeyDown={(e) => e.key === "Enter" && copy()}
+              className="text-xs font-medium text-blue-700 hover:underline cursor-pointer">
+              {copied ? "Link copied" : "Copy link"}
+            </span>
+          </>
+        ))}
+
+        {!link && form.location && row("Location", <p className="break-words">{form.location}</p>)}
+        {form.notes && row("Notes", <p className="whitespace-pre-wrap break-words">{form.notes}</p>)}
+
+        {form.guests.length > 0 && row("Guests", (
+          <>
+            <p className="font-medium">{form.guests.length} guest{form.guests.length === 1 ? "" : "s"}</p>
+            <ul className="mt-2 space-y-2">
+              {people.map((g) => (
+                <li key={g} className="flex items-center gap-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-500 text-sm font-semibold uppercase text-white">{g[0]}</span>
+                  <span className="truncate">{g}{g === host && <span className="block text-xs text-gray-500">Organizer</span>}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ))}
+
+        {form.attachments.length > 0 && row("Files", (
+          <ul className="space-y-1">
+            {form.attachments.map((f) => (
+              <li key={f.id}>
+                <span role="button" tabIndex={0} onClick={() => download(f)} onKeyDown={(e) => e.key === "Enter" && download(f)}
+                  className="break-all text-blue-700 hover:underline cursor-pointer">{f.name}</span>
+              </li>
+            ))}
+          </ul>
+        ))}
+
+        {fileError && <p className="text-sm text-red-600" role="alert">{fileError}</p>}
+        {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
+      </div>
+
+      <div className="flex items-center justify-between border-t border-gray-200 px-4 py-3">
+        {action("Delete event", "Delete", () => { if (!saving) onDelete(); }, "text-red-600")}
+        <div className="flex gap-1">
+          {action("Close", "Close", onClose)}
+          {action("Edit event", "Edit", onEdit, "text-blue-700")}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function EventModal({ form, setForm, mode, onEdit, onSave, onDelete, onClose, saving, error }) {
@@ -151,38 +259,10 @@ function EventModal({ form, setForm, mode, onEdit, onSave, onDelete, onClose, sa
       role="dialog" aria-modal="true" aria-label={heading}
       onClick={onClose}
     >
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-white rounded-2xl shadow-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}
+        style={{ width: "100%", maxWidth: readOnly ? "28rem" : "34rem" }}>
         {readOnly ? (
-          <div className="p-6 space-y-4">
-            <h2 className="text-lg font-bold text-gray-800">{heading}</h2>
-
-            <div>
-              <p className="text-xs font-semibold text-gray-500 mb-1">Title</p>
-              <p className="text-base font-semibold text-gray-900 break-words">{form.title}</p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${t.chip}`}>{t.label}</span>
-              <span className="text-sm text-gray-700">{rangeText(form)}</span>
-            </div>
-
-            <div>
-              <p className="text-xs font-semibold text-gray-500 mb-1">Location / meeting link</p>
-              {form.location
-                ? <LocationText text={form.location} className="text-sm" />
-                : <p className="text-sm text-gray-400">—</p>}
-            </div>
-
-            <div>
-              <p className="text-xs font-semibold text-gray-500 mb-1">Notes</p>
-              {form.notes
-                ? <p className="text-sm text-gray-800 whitespace-pre-wrap break-words">{form.notes}</p>
-                : <p className="text-sm text-gray-400">—</p>}
-            </div>
-
-            {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
-            {buttons}
-          </div>
+          <EventDetails form={form} onEdit={onEdit} onDelete={onDelete} onClose={onClose} saving={saving} error={error} />
         ) : (
           <form onSubmit={(e) => { e.preventDefault(); onSave(); }} className="p-6 space-y-4">
             <h2 className="text-lg font-bold text-gray-800">{heading}</h2>
@@ -237,6 +317,14 @@ function EventModal({ form, setForm, mode, onEdit, onSave, onDelete, onClose, sa
               <textarea className={`${fieldCls} w-full`} rows={3} value={form.notes} onChange={set("notes")} maxLength={2000} />
             </div>
 
+            <div>
+              <label className="block text-xs font-semibold text-gray-500 mb-1">Guests</label>
+              <GuestInput guests={form.guests} onChange={(guests) => setForm((f) => f && { ...f, guests })} />
+              <div className="mt-2">
+                <AttachmentInput files={form.attachments} onChange={(attachments) => setForm((f) => f && { ...f, attachments })} />
+              </div>
+            </div>
+
             {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
             {buttons}
           </form>
@@ -276,7 +364,7 @@ function UpcomingModal({ list, onOpen, onClose }) {
       role="dialog" aria-modal="true" aria-label="All upcoming events"
       onClick={onClose}
     >
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-md flex flex-col max-h-[80vh]" onClick={(ev) => ev.stopPropagation()}>
+      <div className="bg-white rounded-xl shadow-xl w-full max-w-md flex flex-col max-h-[80vh]" style={{ width: "100%", maxWidth: "28rem" }} onClick={(ev) => ev.stopPropagation()}>
         <div className="flex items-center justify-between px-6 pt-5 pb-3 border-b border-gray-100">
           <h2 className="text-lg font-bold text-gray-800">Upcoming ({list.length})</h2>
           <button type="button" onClick={onClose} aria-label="Close"
@@ -310,20 +398,20 @@ function ConfirmDelete({ title, onConfirm, onCancel }) {
     >
       <div
         role="alertdialog" aria-modal="true" aria-labelledby="del-title" aria-describedby="del-msg"
-        className="bg-white rounded-xl shadow-xl w-full max-w-sm p-7 text-center"
+        className="rounded-3xl bg-white p-6 shadow-2xl" style={{ width: "100%", maxWidth: "28rem" }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 id="del-title" className="text-lg font-bold text-gray-800 mb-2">Delete event?</h2>
-        <p id="del-msg" className="text-sm text-gray-600 break-words">
+        <p id="del-title" className="text-xl text-gray-900">Delete this event?</p>
+        <p id="del-msg" className="mt-3 text-sm text-gray-600 break-words">
           “{title}” will be removed from your calendar. This can't be undone.
         </p>
-        <div className="flex justify-center gap-3 mt-6">
+        <div className="mt-8 flex justify-end items-center gap-3">
           <button type="button" autoFocus onClick={onCancel}
-            className="px-5 py-2 rounded-md text-sm font-medium text-gray-700 border border-gray-300 hover:bg-gray-50 cursor-pointer">
+            className="px-4 py-2 rounded-full text-sm font-medium text-blue-700 hover:bg-gray-100 cursor-pointer">
             Cancel
           </button>
           <button type="button" onClick={onConfirm}
-            className="px-5 py-2 rounded-md text-sm font-medium text-white bg-red-600 hover:bg-red-700 cursor-pointer">
+            className="rounded-full bg-red-600 px-6 py-2 text-sm font-medium text-white hover:bg-red-700 cursor-pointer">
             Delete
           </button>
         </div>
@@ -344,6 +432,11 @@ export default function Calendar() {
   const [showAll, setShowAll] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [formError, setFormError] = useState("");
+
+  const [view, setView] = useState("month"); // "month" | "day"
+  const [day, setDay] = useState(today);
+  const [quick, setQuick] = useState(false); // small popup instead of the full form
+  const [askSend, setAskSend] = useState(null); // "save" or "delete"
 
   const days = useMemo(() => monthGrid(anchor), [anchor]);
 
@@ -390,21 +483,38 @@ export default function Calendar() {
   const PREVIEW_COUNT = 5;
   const upcoming = upcomingAll.slice(0, PREVIEW_COUNT);
 
-  const openNew = (date) => { setFormError(""); setMode("edit"); setForm(blankForm(date)); };
-  const openEdit = (e) => { setFormError(""); setMode("view"); setForm(formFromEvent(e)); };
-  const closeForm = () => { if (!saving && !confirmDelete) setForm(null); };
+  const openNew = (date) => { setFormError(""); setMode("edit"); setQuick(false); setForm(blankForm(date)); };
+  const openEdit = (e) => { setFormError(""); setMode("view"); setQuick(false); setForm(formFromEvent(e)); };
+  const openQuick = (date, mins = 9 * 60) => {
+    const start = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, mins);
+    const end = new Date(start.getTime() + 60 * 60 * 1000);
+    setFormError("");
+    setMode("edit");
+    setQuick(true);
+    setForm({ ...blankForm(start), startTime: timeKey(start), endDate: dayKey(end), endTime: timeKey(end) });
+  };
+  const closeForm = () => { if (!saving && !confirmDelete && !askSend) setForm(null); };
 
-  const save = async () => {
+  const save = async (sendInvites) => {
     const start = form.allDay ? fromLocal(form.startDate, "00:00") : fromLocal(form.startDate, form.startTime);
     const end = form.allDay ? fromLocal(form.endDate, "23:59") : fromLocal(form.endDate, form.endTime);
     if (!form.title.trim()) { setFormError("Title is required."); return; }
     if (isNaN(start) || isNaN(end)) { setFormError("Choose a valid date and time."); return; }
     if (end < start) { setFormError("End cannot be before start."); return; }
 
+    // with guests involved, ask first whether to email them
+    if (sendInvites === undefined && (form.guests.length || form.savedGuests.length)) {
+      setFormError("");
+      setAskSend("save");
+      return;
+    }
+
     const body = {
       title: form.title.trim(), eventType: form.eventType, allDay: form.allDay,
       startAt: start.toISOString(), endAt: end.toISOString(),
       location: form.location, notes: form.notes,
+      sendInvites: sendInvites !== false,
+      guests: form.guests, attachments: form.attachments.map(({ id, name, data }) => (id ? { id, name } : { name, data })), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     };
     setSaving(true);
     setFormError("");
@@ -421,11 +531,11 @@ export default function Calendar() {
     }
   };
 
-  const remove = async () => {
+  const remove = async (sendInvites = true) => {
     setSaving(true);
     setFormError("");
     try {
-      await axios.delete(`${API}/api/v1/calendar/events/${form.id}`);
+      await axios.delete(`${API}/api/v1/calendar/events/${form.id}?sendInvites=${sendInvites}`);
       setForm(null);
       window.dispatchEvent(new Event("calendar-updated")); // refreshes the header badge
       await load();
@@ -435,6 +545,25 @@ export default function Calendar() {
       setSaving(false);
     }
   };
+
+  // load() fetches by month, so move the anchor only when the month changes
+  const showDay = (d) => {
+    setDay(d);
+    if (d.getMonth() !== anchor.getMonth() || d.getFullYear() !== anchor.getFullYear()) {
+      setAnchor(new Date(d.getFullYear(), d.getMonth(), 1));
+    }
+  };
+  const step = (n) => (view === "day" ? showDay(addDays(day, n)) : shiftMonth(n));
+  const switchView = (v) => {
+    if (v === "day") showDay(today.getMonth() === anchor.getMonth() && today.getFullYear() === anchor.getFullYear() ? today : anchor);
+    setView(v);
+  };
+
+  let draft = null;
+  if (form && quick && !form.allDay && form.startDate === dayKey(day)) {
+    const mins = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+    draft = { title: form.title, from: mins(form.startTime), to: form.endDate === form.startDate ? mins(form.endTime) : 1440 };
+  }
 
   const monthLabel = anchor.toLocaleDateString(undefined, { month: "long", year: "numeric" });
   const shiftMonth = (n) => setAnchor(new Date(anchor.getFullYear(), anchor.getMonth() + n, 1));
@@ -464,19 +593,32 @@ export default function Calendar() {
             <section className="flex-1 rounded-xl bg-white border border-gray-200 shadow-sm p-4">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <button type="button" onClick={() => shiftMonth(-1)} aria-label="Previous month"
+                  <button type="button" onClick={() => step(-1)} aria-label={`Previous ${view}`}
                     className="px-3 py-1.5 rounded-md border border-gray-300 text-sm hover:bg-gray-50 cursor-pointer">‹</button>
-                  <button type="button" onClick={() => shiftMonth(1)} aria-label="Next month"
+                  <button type="button" onClick={() => step(1)} aria-label={`Next ${view}`}
                     className="px-3 py-1.5 rounded-md border border-gray-300 text-sm hover:bg-gray-50 cursor-pointer">›</button>
-                  <button type="button" onClick={goToday}
+                  <button type="button" onClick={() => { goToday(); setDay(today); }}
                     className="px-3 py-1.5 rounded-md border border-gray-300 text-sm hover:bg-gray-50 cursor-pointer">Today</button>
                 </div>
-                <h2 className="text-lg font-semibold text-gray-800">{monthLabel}</h2>
-                <div className="w-6">{loading && <ClipLoader size={18} />}</div>
+                <h2 className="text-lg font-semibold text-gray-800">
+                  {view === "day" ? day.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : monthLabel}
+                </h2>
+                <div className="flex items-center gap-2">
+                  {loading && <ClipLoader size={18} />}
+                  <select aria-label="Calendar view" value={view} onChange={(e) => switchView(e.target.value)}
+                    className="px-3 py-1.5 rounded-md border border-gray-300 text-sm cursor-pointer">
+                    <option value="month">Month</option>
+                    <option value="day">Day</option>
+                  </select>
+                </div>
               </div>
 
               {loadError && <p className="text-sm text-red-600 mb-2" role="alert">{loadError}</p>}
 
+              {view === "day" ? (
+                <DayView day={day} events={byDay[dayKey(day)] || []} draft={draft}
+                  chipOf={(v) => typeOf(v).chip} onSlot={openQuick} onOpen={openEdit} />
+              ) : (
               <div className="overflow-x-auto">
                 <div className="min-w-[640px]">
                   <div className="grid grid-cols-7 text-xs font-semibold text-gray-500 uppercase mb-1">
@@ -490,7 +632,7 @@ export default function Calendar() {
                       const isToday = k === dayKey(today);
                       return (
                         <div key={k}
-                          onClick={() => openNew(d)}
+                          onClick={() => openQuick(d)}
                           className={`border-r border-b border-gray-200 min-h-[104px] p-1.5 cursor-pointer hover:bg-blue-50/40 ${inMonth ? "bg-white" : "bg-gray-50"}`}>
                           <div className="flex justify-end">
                             <span className={`text-xs w-6 h-6 flex items-center justify-center rounded-full ${isToday ? "bg-blue-600 text-white font-bold" : inMonth ? "text-gray-700" : "text-gray-400"}`}>
@@ -516,6 +658,7 @@ export default function Calendar() {
                   </div>
                 </div>
               </div>
+              )}
             </section>
 
             {/* upcoming */}
@@ -553,8 +696,13 @@ export default function Calendar() {
           onOpen={(e) => { setShowAll(false); openEdit(e); }} />
       )}
 
-      {form && (
-        <EventModal form={form} setForm={setForm} mode={mode} onEdit={() => setMode("edit")} onSave={save} onDelete={() => setConfirmDelete(true)}
+      {form && quick && (
+        <QuickEventPopup form={form} setForm={setForm} types={TYPES} onSave={() => save()} onMore={() => setQuick(false)}
+          onClose={closeForm} saving={saving} error={formError} />
+      )}
+
+      {form && !quick && (
+        <EventModal form={form} setForm={setForm} mode={mode} onEdit={() => setMode("edit")} onSave={() => save()} onDelete={() => setConfirmDelete(true)}
           onClose={closeForm} saving={saving} error={formError} />
       )}
 
@@ -562,8 +710,18 @@ export default function Calendar() {
         <ConfirmDelete
           title={form.title}
           onCancel={() => setConfirmDelete(false)}
-          onConfirm={() => { setConfirmDelete(false); remove(); }}
+          onConfirm={() => {
+            setConfirmDelete(false);
+            if (form.savedGuests.length) setAskSend("delete");
+            else remove();
+          }}
         />
+      )}
+
+      {form && askSend && (
+        <SendInvitesDialog deleting={askSend === "delete"} onBack={() => setAskSend(null)}
+          onSkip={() => { const a = askSend; setAskSend(null); (a === "delete" ? remove : save)(false); }}
+          onSend={() => { const a = askSend; setAskSend(null); (a === "delete" ? remove : save)(true); }} />
       )}
     </div>
   );
