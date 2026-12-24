@@ -314,7 +314,7 @@ function EditProfile() {
   const [searchTerm, setSearchTerm]             = useState('');
 
   useEffect(() => {
-    axios.get('https://api.i-raysolutions.com/api/v1/resource/getAllUnassignedResources')
+    axios.get('https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/resource/getAllUnassignedResources')
       .then(res => {
         const onlyEmployees = (res.data || []).filter(emp => emp.permissionId === 4);
         setEmployeeList(onlyEmployees);
@@ -325,7 +325,7 @@ function EditProfile() {
   useEffect(() => {
     const resourceid = localStorage.getItem("employeeid");
     if (resourceid) {
-      axios.get(`https://api.i-raysolutions.com/api/v1/resource/${resourceid}`)
+      axios.get(`https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/resource/${resourceid}`)
         .then((res) => {
           const data = res.data;
           setResourceName(data.resourceName || "");
@@ -414,7 +414,7 @@ function EditProfile() {
     setEmailBusy(true);
     setEmailMsg("");
     axios
-      .post("https://api.i-raysolutions.com/api/v1/user/email-change/send", { newEmail: email.trim() })
+      .post("https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/user/email-change/send", { newEmail: email.trim() })
       .then(() => {
         setEmailSent(true);
         setEmailMsg("We sent a 6-digit code to the new address. It is valid for 10 minutes.");
@@ -431,7 +431,7 @@ function EditProfile() {
     setEmailBusy(true);
     setEmailMsg("");
     axios
-      .post("https://api.i-raysolutions.com/api/v1/user/email-change/verify", { otp: emailCode })
+      .post("https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/user/email-change/verify", { otp: emailCode })
       .then(() => {
         setOriginalEmail(email.trim());
         setEmailSent(false);
@@ -489,7 +489,7 @@ function EditProfile() {
     formData.append("attachments", new Blob([]), "empty.txt");
 
     axios
-      .put("https://api.i-raysolutions.com/api/v1/resource/update/upload", formData)
+      .put("https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/resource/update/upload", formData)
       .then(() => navigate('/manageresources'))
       .catch((error) => console.error("Error updating resource:", error))
       .finally(() => setLoading(false));

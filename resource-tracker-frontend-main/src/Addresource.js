@@ -133,7 +133,7 @@ function WelcomePopup({ email, userId, sent, onClose }) {
   const resend = () => {
     setBusy(true);
     axios
-      .post(`https://api.i-raysolutions.com/api/v1/resource/${userId}/welcome-email`)
+      .post(`https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/resource/${userId}/welcome-email`)
       .then((res) => setOk(!!res.data?.sent))
       .catch(() => setOk(false))
       .finally(() => setBusy(false));
@@ -396,7 +396,7 @@ function Addresource() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    axios.get('https://api.i-raysolutions.com/api/v1/resource/getAllUnassignedResources')
+    axios.get('https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/resource/getAllUnassignedResources')
       .then(res => {
         const onlyEmployees = (res.data || []).filter(emp => emp.permissionId === 4);
         setEmployeeList(onlyEmployees);
@@ -452,7 +452,7 @@ function Addresource() {
       setErrors(prev => ({ ...prev, email: 'Email is required.' }));
       return;
     }
-    axios.get(`https://api.i-raysolutions.com/api/v1/resource/emailCheck/${email}`)
+    axios.get(`https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/resource/emailCheck/${email}`)
       .then(res => {
         if (res.status === 200) {
           setErrors(prev => ({
@@ -536,7 +536,7 @@ function Addresource() {
 
     formData.append('payload', JSON.stringify(payload));
 
-    axios.post('https://api.i-raysolutions.com/api/v1/resource/upload', formData)
+    axios.post('https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/resource/upload', formData)
     .then((res) => {
       setWelcomePopup({
         sent: res?.data?.welcomeEmailSent !== false,

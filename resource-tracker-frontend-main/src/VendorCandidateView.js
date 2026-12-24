@@ -4,7 +4,7 @@ import Header from "./Header";
 import Sidebar from "./Sidebar";
 import { useNavigate } from "react-router-dom";
 
-const BASE_URL = "https://api.i-raysolutions.com/api/v1/vendor";
+const BASE_URL = "https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/vendor";
 
 const formatSalary = (currency, value) => {
   const n = Number(String(value ?? "").replace(/[^0-9.]/g, ""));

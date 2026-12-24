@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Field, SkillTagInput, LanguageInput } from './ApplicationForm';
 import './ApplicationForm.css';
 
-const BASE_URL = 'https://api.i-raysolutions.com';
+const BASE_URL = 'https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net';
 
 const PHONE_COUNTRIES = [
   { code: '+91', flag: '🇮🇳', label: '+91' },

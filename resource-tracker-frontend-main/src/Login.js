@@ -61,7 +61,7 @@ function Login() {
     setLoading(true);
 
     axios
-      .post("https://api.i-raysolutions.com/api/v1/user/login", payload)
+      .post("https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/user/login", payload)
       .then((res) => {
         if (res.status === 200) {
           setToken(res.data.token);

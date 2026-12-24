@@ -43,7 +43,7 @@ function ManageProjects() {
 
   const fetchProjects = async () => {
     try {
-      const res = await axios.get(`https://api.i-raysolutions.com/api/v1/projects/list`);
+      const res = await axios.get(`https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/projects/list`);
       setProjects(res.data);
     } catch (error) {
       console.error("Failed to fetch projects", error);
@@ -54,7 +54,7 @@ function ManageProjects() {
     try {
       const id = localStorage.getItem("employeeid");
       const res = await axios.get(
-        `https://api.i-raysolutions.com/api/v1/projects/getProjectsByResourceId/${id}`
+        `https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/projects/getProjectsByResourceId/${id}`
       );
       setProjects(res.data);
     } catch (error) {
@@ -74,7 +74,7 @@ function ManageProjects() {
     setLoading(true);
     try {
       const res = await axios.delete(
-        `https://api.i-raysolutions.com/api/v1/projects/${projectId}`
+        `https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/projects/${projectId}`
       );
       console.log("=== DELETE RESPONSE ===", res.status, res.data);
       if (res.status === 200) {

@@ -19,7 +19,7 @@ import {
 } from "@heroicons/react/24/outline";
 
 // POST /api/v1/search/suggest  ->  { candidates, openings, users }
-const API = "https://api.i-raysolutions.com";
+const API = "https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net";
 const MIN_CHARS = 2;
 const DEBOUNCE_MS = 250;
 const LIMIT = 5;

@@ -47,8 +47,8 @@ function Current_openings() {
 
   const getAllOpenings = async (pid = permissionid, silent = false) => {
     const url = pid === "1"
-      ? `https://api.i-raysolutions.com/api/v1/openings/all`
-      : `https://api.i-raysolutions.com/api/v1/openings`;
+      ? `https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/openings/all`
+      : `https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/openings`;
     if (!silent) setLoading(true);
     try {
       const res = await axios.get(url);
@@ -94,7 +94,7 @@ function Current_openings() {
   const deleteopening = (openingId) => {
     setLoading(true);
     axios
-      .delete(`https://api.i-raysolutions.com/api/v1/openings/${openingId}`)
+      .delete(`https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/openings/${openingId}`)
       .then((res) => {
         if (res.status === 200) {
           getAllOpenings();
@@ -107,7 +107,7 @@ function Current_openings() {
   const restoreOpening = (openingId) => {
     setLoading(true);
     axios
-      .patch(`https://api.i-raysolutions.com/api/v1/openings/restore/${openingId}`)
+      .patch(`https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/openings/restore/${openingId}`)
       .then((res) => {
         if (res.status === 200) {
           getAllOpenings();

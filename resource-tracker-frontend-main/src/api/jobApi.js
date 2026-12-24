@@ -1,4 +1,4 @@
-const BASE_URL = 'https://api.i-raysolutions.com';
+const BASE_URL = 'https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net';
 
 export async function fetchOpeningByKey(publicUrlKey) {
   const response = await fetch(`${BASE_URL}/api/v1/openings/public/${publicUrlKey}`);

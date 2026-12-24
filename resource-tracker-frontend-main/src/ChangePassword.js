@@ -27,7 +27,7 @@ function ChangePassword() {
 
     setLoading(true);
     axios
-      .put("https://api.i-raysolutions.com/api/v1/user/changePassword", { oldPassword, newPassword })
+      .put("https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/api/v1/user/changePassword", { oldPassword, newPassword })
       .then((res) => {
         if (res.data === "Password Changed Successfully") {
           setSuccess("Your password was changed.");

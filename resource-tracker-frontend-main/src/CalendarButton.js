@@ -4,7 +4,7 @@ import { CalendarDaysIcon } from "@heroicons/react/24/outline";
 import axios from "axios";
 import useTick from "./useTick";
 
-const API = process.env.REACT_APP_API_URL || "https://api.i-raysolutions.com";
+const API = process.env.REACT_APP_API_URL || "https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net";
 
 // Header calendar icon. The red badge shows how many of the signed-in user's
 // events are still to come (or running now) today. Calendar.js fires a

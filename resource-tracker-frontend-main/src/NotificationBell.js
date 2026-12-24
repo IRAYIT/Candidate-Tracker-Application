@@ -5,7 +5,7 @@ import axios from "axios";
 import useTick from "./useTick";
 import { activityTarget, openActivity } from "./activityLink";
 
-const API = process.env.REACT_APP_API_URL || "https://api.i-raysolutions.com";
+const API = process.env.REACT_APP_API_URL || "https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net";
 const FETCH_SIZE = 30; // latest events looked at
 const SHOW_MAX = 15;   // rows shown in the popup
 const MAX_DISMISSED = 300;

@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 
 // ─── Config ───────────────────────────────────────────────────────────────────
-const API_BASE = "https://api.i-raysolutions.com/";
+const API_BASE = "https://candidatetrackerdev-htgsguh7bdc0hqbw.centralindia-01.azurewebsites.net/";
 
 // ─── Company Name by Country ──────────────────────────────────────────────────
 const COMPANY_BY_COUNTRY = {
