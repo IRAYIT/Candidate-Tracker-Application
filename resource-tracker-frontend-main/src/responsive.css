@@ -1,0 +1,100 @@
+/* ==========================================================================
+   Responsive layer for the whole app (phones, tablets, laptops, large screens).
+   Purely additive: it only adds rules inside media queries and never edits a component.
+   Loaded after theme.css (see index.js), so equal-specificity rules here win.
+   Breakpoints: 1100 (small laptop), 900 (tablet, the existing icon sidebar starts),
+                768 (large phone / small tablet), 640 (phone), 480 (small phone), 360 (very small).
+   ========================================================================== */
+
+/* ---------- every size: things that must never push the page wider ---------- */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+img, video, canvas { max-width: 100%; }
+.rt-shell, .rt-main { min-width: 0; }
+.rt-table-card { max-width: 100%; }
+.rt-table-card > .overflow-auto,
+.rt-table-card .overflow-x-auto,
+.rt-main .overflow-x-auto { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+/* Fixed-width dialogs/cards: never wider than the screen. */
+[style*="width: 350px"] { max-width: 100%; }
+.fixed.inset-0 > div { max-width: 100%; max-height: calc(100vh - 2rem); overflow-y: auto; }
+
+/* Dashboard: the candidate-channel cards were 19rem minimum, wider than a small phone. */
+.rt-main .ch-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+
+/* Notched phones: keep content out of the rounded corners / home bar. */
+@supports (padding: max(0px)) {
+  .rt-shell { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+}
+
+/* ---------- touch screens: easier targets, no zoom on focus ---------- */
+@media (pointer: coarse) {
+  .rt-main select,
+  .rt-main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { min-height: 40px; }
+  .rt-table-card button { min-height: 36px; }
+}
+
+/* ---------- ≤ 1100px: small laptops / tablets landscape ---------- */
+@media (max-width: 1100px) {
+  .rt-main { padding-left: 1.25rem; padding-right: 1.25rem; }
+  .rt-card-wide { max-width: 100%; }
+}
+
+/* ---------- ≤ 900px: tablets (sidebar is already the icon rail from theme.css) ---------- */
+@media (max-width: 900px) {
+  .hdr-scene { padding-left: 1rem; padding-right: 1rem; }
+  .hdr-scene .gap-4 { gap: 0.75rem; }
+  .rt-main { padding-top: 1.25rem; }
+}
+
+/* ---------- ≤ 768px: large phones ---------- */
+@media (max-width: 768px) {
+  /* header: keep avatar, search and icons; the name/role text moves out of the way */
+  .hdr-scene { gap: 0.5rem; }
+  .hdr-scene .hdr-avatar + div { display: none; }
+  .hdr-scene > div[style*="max-width"] { padding: 0 0.25rem !important; }
+}
+
+/* ---------- ≤ 640px: phones ---------- */
+@media (max-width: 640px) {
+  .rt-aside { flex-basis: 3.5rem; width: 3.5rem; }
+  .rt-aside .sb-scene { padding-left: 0.3rem; padding-right: 0.3rem; }
+  .rt-aside .sb-item { padding-left: 0.2rem; padding-right: 0.2rem; }
+
+  .hdr-scene { padding: 0.5rem 0.6rem; }
+  .hdr-scene .gap-4 { gap: 0.4rem; }
+
+  .rt-main { padding: 0.75rem 0.75rem 1.75rem; }
+
+  /* iOS zooms the page when a field under 16px gets focus */
+  input, select, textarea { font-size: 16px; }
+
+  /* dashboard */
+  .rt-main .di-cols { grid-template-columns: minmax(0, 1fr); }
+  .rt-main .db-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+  .rt-main .ch-stages { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cm-box { padding: 1rem; }
+}
+
+/* ---------- ≤ 480px: small phones ---------- */
+@media (max-width: 480px) {
+  .rt-main { padding-left: 0.5rem; padding-right: 0.5rem; }
+  .rt-main .db-tiles { grid-template-columns: minmax(0, 1fr); }
+  .rt-card, .rt-table-card { border-radius: 0.9rem; }
+}
+
+/* ---------- ≤ 360px: very small phones ---------- */
+@media (max-width: 360px) {
+  .rt-aside { flex-basis: 3rem; width: 3rem; }
+  .rt-main { padding-left: 0.4rem; padding-right: 0.4rem; }
+}
+
+/* ---------- short screens (phones in landscape): dialogs must scroll, not clip ---------- */
+@media (max-height: 480px) {
+  .fixed.inset-0 > div { max-height: calc(100vh - 1rem); }
+}
+
+/* ---------- very large screens: a little more breathing room ---------- */
+@media (min-width: 1800px) {
+  .rt-main { padding-left: 3rem; padding-right: 3rem; }
+}

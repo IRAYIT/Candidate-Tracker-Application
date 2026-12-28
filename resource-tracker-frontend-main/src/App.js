@@ -33,6 +33,7 @@ import { getToken } from './setupAuth';
 import ChangePassword from './ChangePassword';
 import Activity from './Activity';
 import Calendar from './Calendar';
+import Interns from './Interns';
 import VendorApplicationPage from './pages/VendorApplicationPage';
 import VendorCandidates from './VendorCandidates';
 import VendorCandidateView from './VendorCandidateView';
@@ -94,6 +95,7 @@ function App() {
         <Route path='/change-password' element={<Protected><ChangePassword /></Protected>} />
         <Route path='/activity' element={<Protected><Activity /></Protected>} />
         <Route path='/calendar' element={<Protected><Calendar /></Protected>} />
+        <Route path='/interns' element={<Protected><Interns /></Protected>} />
         <Route path='/notifications' element={<Navigate to="/activity" replace />} />
       </Routes>
     </BrowserRouter>
